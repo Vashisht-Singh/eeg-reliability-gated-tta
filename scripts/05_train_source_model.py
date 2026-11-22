@@ -31,6 +31,8 @@ def parse_args():
     parser.add_argument("--epochs", type=int, default=None, help="Override number of epochs")
     parser.add_argument("--batch-size", type=int, default=None, help="Override batch size")
     parser.add_argument("--device", type=str, default="cuda", help="cuda or cpu")
+    parser.add_argument("--max-train-windows", type=int, default=None, help="Cap training windows (preserves all seizures)")
+    parser.add_argument("--max-val-windows", type=int, default=None, help="Cap validation windows (preserves all seizures)")
     return parser.parse_args()
 
 
@@ -69,6 +71,19 @@ def main():
     else:
         train_windows = [w for w in all_windows if w.get('split') == 'train']
         val_windows = [w for w in all_windows if w.get('split') == 'val']
+
+        if args.max_train_windows and len(train_windows) > args.max_train_windows:
+            pos = [w for w in train_windows if str(w.get('label')) == '1']
+            neg = [w for w in train_windows if str(w.get('label')) != '1']
+            neg_sample = neg[:max(1, args.max_train_windows - len(pos))]
+            train_windows = pos + neg_sample
+            print(f"Stratified subsampling: {len(pos)} seizures + {len(neg_sample)} background = {len(train_windows)} total")
+
+        if args.max_val_windows and len(val_windows) > args.max_val_windows:
+            pos = [w for w in val_windows if str(w.get('label')) == '1']
+            neg = [w for w in val_windows if str(w.get('label')) != '1']
+            neg_sample = neg[:max(1, args.max_val_windows - len(pos))]
+            val_windows = pos + neg_sample
 
     print(f"Loaded: {len(train_windows)} training windows | {len(val_windows)} validation windows")
 
