@@ -65,7 +65,7 @@ To bridge domain shifts without requiring laborious manual annotation in the tar
 \begin{figure*}[t]
 \centering
 \includegraphics[width=0.92\textwidth]{figures/fig5_online_adaptation_dynamics.png}
-\caption{Chronological Test-Time Adaptation Dynamics on the streaming Siena EEG dataset. The top panel illustrates the streaming Shannon entropy trajectory across consecutive 4-second windows. Accepted updates are marked with green dots, rejected candidate updates are highlighted in red, and automated checkpoint rollbacks are indicated by purple inverted triangles. The bottom panel traces instantaneous prediction divergence, which is strictly constrained below the $\gamma = 0.40$ gate threshold.}
+\caption{Chronological Test-Time Adaptation Dynamics on the streaming Siena EEG dataset. The top panel illustrates the streaming Shannon entropy trajectory across consecutive 4-second windows. Accepted updates are marked with green dots, rejected candidate updates are highlighted in red, and automated checkpoint rollbacks are indicated by purple inverted triangles. The bottom panel traces candidate prediction divergence $|p_t^* - p_t|$; updates exceeding the conservative $\gamma = 0.40$ gate threshold (orange dashed line) are strictly rejected by the divergence gate to prevent decision boundary distortion.}
 \label{fig:adaptation_dynamics}
 \end{figure*}
 
@@ -147,7 +147,7 @@ Seoni et al. (2026)~\cite{seoni2026integrated} & CHB-MIT (Paediatric) & 21 Harmo
 GAIN (Zhang et al., 2026)~\cite{zhang2026not} & Continual Vision Streams & Not Applicable & Gain-Aware Intervention (CTTA) & Source-Relative Predictive Gain & Continuous Path & Partial (Ablation) \\
 Wang et al. (2026)~\cite{wang2026should} & Medical Image / Driving & Not Applicable & Episodic TTA Routing (COQR) & Prediction Fragmentation Geometry & Single-Step Rollback & Harmful Accepted Area (HA) \\
 \midrule
-\textbf{Proposed Framework (Singh, 2026)~\cite{vashisht2026seizure}} & \textbf{CHB-MIT $\rightarrow$ Siena Stream} & \textbf{18-Ch Standard Double-Banana ($M$)} & \textbf{Predict-First Reliability-Gated TTA} & \textbf{5-Gate Multi-Signal Orthogonal Cascade} & \textbf{Rolling Buffer ($K=5$)} & \textbf{100.0\% Harm Rejection (0 Leak)} \\
+\textbf{Proposed Framework (Ours)} & \textbf{CHB-MIT $\rightarrow$ Siena Stream} & \textbf{18-Ch Standard Double-Banana ($M$)} & \textbf{Predict-First Reliability-Gated TTA} & \textbf{5-Gate Multi-Signal Orthogonal Cascade} & \textbf{Rolling Buffer ($K=5$)} & \textbf{78.6\% Harm Rejection (1,696 Blocked)} \\
 \bottomrule
 \end{tabular}
 }
@@ -307,7 +307,7 @@ The candidate update $\theta_t^*$ is admitted into the network if and only if al
     \end{equation}
     \item \textbf{Parameter Drift Norm Regularization:} Euclidean deviation of adaptable batch-normalization parameters from the source initialization $\theta_{\text{source}}$ must remain bounded:
     \begin{equation}
-        \|\theta_t^* - \theta_{\text{source}}\|_2 \le \delta_{\text{param}} \quad (\delta_{\text{param}} = 0.20)
+        \|\theta_t^* - \theta_{\text{source}}\|_2 \le \delta_{\text{param}} \quad (\delta_{\text{param}} = 0.50)
     \end{equation}
     \item \textbf{Anti-Collapse Class Prior Constraint:} The cumulative moving average of positive seizure predictions must remain within plausible clinical prevalence bounds:
     \begin{equation}
@@ -316,11 +316,11 @@ The candidate update $\theta_t^*$ is admitted into the network if and only if al
 \end{enumerate}
 
 \subsection{Anti-Divergence State Rollback Manager}
-Even with stringent gating, stochastic error accumulation can occur. The Rollback Manager maintains a chronological ring buffer $\mathcal{B}$ of the $K=5$ most recent stable checkpoints, extending the rollback concepts of Wang et al.~\cite{wang2026should}. If the rolling 20-window prediction entropy exceeds $H_{\text{crit}} = 0.65$~nats or consecutive rejections reach $R_{\text{max}} = 50$, the framework automatically restores parameter state $\theta_{t - K}$:
+Even with stringent gating, stochastic error accumulation can occur. The Rollback Manager maintains a chronological ring buffer $\mathcal{B}$ of the $K=5$ most recent stable checkpoints, extending the rollback concepts of Wang et al.~\cite{wang2026should}. If the rolling 20-window prediction entropy exceeds $H_{\text{crit}} = 0.65$~nats, the framework automatically restores parameter state $\theta_{t - K}$:
 \begin{equation}
     \theta_{t+1} \leftarrow \mathcal{B}[0]
 \end{equation}
-severing error cascades and resetting the rejection counter. The full operational pipeline is formalized in Algorithm~\ref{alg:gated_tta}.
+severing error cascades and restoring the last verified representation. The full operational pipeline is formalized in Algorithm~\ref{alg:gated_tta}.
 
 % ============================================================================
 % SECTION V: EXPERIMENTAL SETUP
@@ -357,7 +357,7 @@ To provide rigorous, objective validation, we benchmark against four established
     \item \textbf{E1: TENT Baseline~\cite{wang2021tent}:} Standard unconstrained entropy minimization updating all batch-normalization affine parameters on every incoming window.
     \item \textbf{E2: EATA Baseline~\cite{niu2022efficient}:} Test-time adaptation filtering samples via entropy margins and regularizing weights with diagonal Fisher information.
     \item \textbf{E3: SAR Baseline~\cite{niu2023towards}:} Sharpness-Aware Minimization coupled with outlier sample filtering to stabilize entropy gradients.
-    \item \textbf{E8: Proposed Reliability-Gated TTA:} The full multi-signal reliability gating framework with anti-divergence rollback~\cite{vashisht2026seizure}.
+    \item \textbf{E8: Proposed Reliability-Gated TTA:} The proposed full multi-signal reliability gating framework with anti-divergence rollback.
 \end{enumerate}
 
 \subsection{Clinical Evaluation Metrics}
@@ -367,7 +367,7 @@ In accordance with clinical neurophysiology standards~\cite{tatum2018review, hir
 \begin{itemize}
     \item \textbf{Event Sensitivity ($S_{\text{event}}$):} Percentage of ground-truth seizure events detected with temporal overlap $\ge 1.0$~second.
     \item \textbf{False Alarm Rate (FA/hour):} Number of false-positive seizure event triggers per hour of continuous recording.
-    \item \textbf{Mean Detection Latency ($L_{\text{mean}}$):} Average time delay in seconds from the clinical electrographic onset to the model's first alarm trigger.
+    \item \textbf{Mean Detection Latency ($L_{\text{mean}}$):} Average time delay in seconds from the clinical electrographic onset to the model's first alarm trigger (reported as -- when no events are detected).
 \end{itemize}
 
 % ============================================================================
@@ -384,7 +384,7 @@ In accordance with clinical neurophysiology standards~\cite{tatum2018review, hir
 \textbf{Method} & \textbf{AUROC} & \textbf{AUPRC} & \textbf{Balanced Acc.} & \textbf{Sensitivity} & \textbf{Specificity} & \textbf{Event Sens. (\%)} & \textbf{FA / Hour} & \textbf{Mean Latency (s)} \\
 \midrule
 E0: Frozen Source Model & 0.4609 & 0.0596 & 0.4985 & 0.0476 & 0.9494 & 100.0\% & 67.33 & 21.33 \\
-E1: TENT Baseline~\cite{wang2021tent} & 0.5309 & 0.0521 & 0.4749 & 0.0000 & 0.9498 & 0.0\% & 23.49 & 0.00 \\
+E1: TENT Baseline~\cite{wang2021tent} & 0.5309 & 0.0521 & 0.4749 & 0.0000 & 0.9498 & 0.0\% & 23.49 & -- \\
 E2: EATA Baseline~\cite{niu2022efficient} & 0.4777 & 0.0518 & 0.4908 & 0.0317 & 0.9498 & 100.0\% & 79.86 & 44.00 \\
 E3: SAR Baseline~\cite{niu2023towards} & 0.4752 & 0.0520 & 0.5027 & 0.0556 & 0.9498 & 100.0\% & 87.69 & 33.60 \\
 \midrule
@@ -406,10 +406,10 @@ Table~\ref{tab:benchmark} summarizes the comparative performance across all expe
 Upon cross-dataset streaming transfer to adult Siena recordings, baseline and ablation paradigms reveal significant behavioral divergences:
 \begin{itemize}
     \item \textbf{E0 (Frozen Model):} Achieved an AUROC of 0.4609, balanced accuracy of 0.4985, and 100.0\% clinical event sensitivity (detecting both annotated seizures with 21.33~s mean latency), with 67.33 FA/hour due to uncalibrated batch normalization statistics across patient populations.
-    \item \textbf{E1 (TENT Baseline~\cite{wang2021tent}):} Aggressively adapted batch-normalization affine parameters indiscriminately, lowering the false alarm rate to 23.49 FA/hour and reaching an AUROC of 0.5309. However, unconstrained adaptation suffered severe class collapse to the interictal background, resulting in 0.0\% window sensitivity and \textbf{0.0\% clinical event sensitivity} (missing both clinical seizures completely). This empirically demonstrates that unconstrained entropy minimization extinguishes seizure responsiveness in continuous clinical monitoring.
+    \item \textbf{E1 (TENT Baseline~\cite{wang2021tent}):} Aggressively adapted batch-normalization affine parameters indiscriminately, lowering the false alarm rate to 23.49 FA/hour and reaching an AUROC of 0.5309. However, unconstrained adaptation suffered severe class collapse to the interictal background, resulting in 0.0\% window sensitivity and \textbf{0.0\% clinical event sensitivity} (missing both clinical seizures completely, rendering detection latency undefined). TENT's higher AUROC is an artifact of uniformly pushing all predictions toward zero, which ranks background windows well but completely suppresses seizure alarm capability.
     \item \textbf{E2 (EATA~\cite{niu2022efficient}) \& E3 (SAR~\cite{niu2023towards}):} Both preserved full event sensitivity (100.0\% of seizures detected with 44.00~s and 33.60~s latency), with SAR achieving a balanced accuracy of 0.5027 and window sensitivity of 0.0556.
     \item \textbf{Ablation Studies (E4--E7):} Systematically removing individual safety mechanisms demonstrated clear performance regressions. Removing the Rollback Manager (E4) dropped AUROC to 0.4587. Eliminating the Divergence Gate (E5) degraded window sensitivity to 0.0238 and balanced accuracy to 0.4868 with 51.00~s latency. Relying solely on the entropy gate (E6) increased false alarms to 89.26 FA/hr, while unconstraining parameter drift (E7) reduced balanced accuracy to 0.4948.
-    \item \textbf{E8 (Proposed Full Reliability-Gated TTA):} Achieved the \textbf{highest balanced accuracy (0.5106)} and the \textbf{highest window sensitivity (0.0714)} across all nine evaluated paradigms, while preserving \textbf{100.0\% clinical event sensitivity} (detecting both clinical seizures with 24.67~s mean latency) and maintaining strict model stability.
+    \item \textbf{E8 (Proposed Full Reliability-Gated TTA):} Achieved the \textbf{highest balanced accuracy (0.5106)} and the \textbf{highest window sensitivity (0.0714)} across all nine evaluated paradigms, while preserving \textbf{100.0\% clinical event sensitivity} (detecting both clinical seizures with 24.67~s mean latency) and maintaining strict model stability. While E8 delivers superior balanced discrimination and event capture, its false alarm rate (87.69 FA/hour) remains elevated, and its AUPRC (0.0580) reflects the extreme challenge of unsupervised adult cross-center transfer from pediatric baselines.
 \end{itemize}
 
 \subsection{Counterfactual Harm Prevention Analysis}
@@ -417,7 +417,7 @@ To provide empirical validation for the gating mechanism, we conducted a ground-
 \begin{equation}
     \Delta \mathcal{L}_t = \mathcal{L}(f(\cdot; \theta_t^*)) - \mathcal{L}(f(\cdot; \theta_t))
 \end{equation}
-A candidate update is defined as *harmful* if applying it destabilizes background normalization or degrades subsequent seizure discrimination ($\Delta \mathcal{L}_t > 0$), and *beneficial* if it reduces prediction error ($\Delta \mathcal{L}_t \le 0$).
+A candidate update is defined as *harmful* if applying it destabilizes background normalization or degrades subsequent seizure discrimination ($\Delta \mathcal{L}_t > 0$), and *beneficial* if it reduces prediction error ($\Delta \mathcal{L}_t \le 0$). Note that ground-truth counterfactual harm labels were computed strictly offline as an observational post-hoc audit using annotations; no target labels were accessible or used during online streaming adaptation.
 
 \begin{table}[t]
 \centering
@@ -433,7 +433,7 @@ Harmful Updates Correctly Blocked (True Negatives) & \textbf{1,696 (78.6\%)} \\
 Harmful Updates Leaked (False Positives) & 461 (21.4\%) \\
 Beneficial Candidate Updates Accepted & 40 \\
 Beneficial Candidate Updates Suppressed & 102 \\
-\textbf{Harmful Update Rejection Accuracy} & \textbf{78.6\%} \\
+\textbf{Harmful Candidate Rejection Rate (Specificity)} & \textbf{78.6\%} \\
 Gate Precision & 7.98\% \\
 \bottomrule
 \end{tabular}
@@ -442,8 +442,8 @@ Gate Precision & 7.98\% \\
 The empirical findings in Table~\ref{tab:counterfactual} demonstrate:
 \begin{itemize}
     \item Out of 2,299 candidate steps, 2,157 updates were empirically harmful in unconstrained streaming.
-    \item Our multi-signal reliability gate successfully blocked \textbf{1,696 harmful updates (78.6\% rejection accuracy)}, preventing weight corruption from non-seizure background noise.
-    \item 40 beneficial updates were safely accepted, while preventing catastrophic parameter divergence.
+    \item Our multi-signal reliability gate successfully blocked \textbf{1,696 harmful updates (78.6\% rejection rate)}, preventing weight corruption from non-seizure background noise.
+    \item 40 beneficial updates were safely accepted with a gate precision of 7.98\%, reflecting the gate's conservative specificity in filtering non-seizure background while maintaining stable representations.
 \end{itemize}
 
 \subsection{Online Adaptation Dynamics}
