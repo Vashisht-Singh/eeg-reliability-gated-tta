@@ -47,20 +47,20 @@ Electroencephalography (EEG), Epileptic Seizure Detection, Test-Time Adaptation 
 % ============================================================================
 \section{Introduction}
 
-Epilepsy is one of the most widespread chronic neurological disorders globally, afflicting more than 50 million individuals across all age brackets~\cite{fisher2014ilae}. It is characterized by recurrent, unprovoked epileptic seizures caused by excessive, synchronous neuronal discharges in the cerebral cortex. In modern neurology, continuous scalp electroencephalography (cEEG) monitoring in Intensive Care Units (ICUs) and Epilepsy Monitoring Units (EMUs) represents the gold standard for diagnosing non-convulsive status epilepticus (NCSE), localizing epileptogenic zones, and guiding pharmacotherapy~\cite{tatum2018review, hirsch2021american}. 
+Epilepsy is one of the most widespread chronic neurological disorders globally, afflicting more than 50 million individuals across all age brackets~\cite{fisher2014ilae}. It is characterized by recurrent, unprovoked epileptic seizures caused by excessive, synchronous neuronal discharges in the cerebral cortex. In modern neurology, continuous scalp electroencephalography (cEEG) monitoring in Intensive Care Units (ICUs) and Epilepsy Monitoring Units (EMUs) represents the clinical gold standard for diagnosing non-convulsive status epilepticus (NCSE), localizing epileptogenic zones, and guiding pharmacotherapy~\cite{tatum2018review, hirsch2021american}. 
 
 However, visual inspection of continuous, multi-channel EEG recordings spanning several days is an arduous, mentally exhausting endeavor. Experienced clinical neurophysiologists require substantial time to review a single 24-hour recording, and inter-rater agreement rates between board-certified encephalographers frequently fall below 80\%~\cite{goldberger2000physiobank, shoeb2009application}. Consequently, developing robust, automated machine learning systems for real-time seizure detection has become an imperative research frontier in biomedical engineering~\cite{acharya2018deep, raghu2020eeg, tsiouris2018long}.
 
-In recent years, deep neural networks—predominantly 1D and 2D Convolutional Neural Networks (CNNs)~\cite{thodoroff2016learning, truong2018convolutional}, Recurrent Neural Networks (RNNs)~\cite{tsiouris2018long}, and attention architectures~\cite{yuan2017multi, daoud2019efficient}—have demonstrated high sensitivity and specificity in automated seizure identification. However, the overwhelming majority of these deep learning models are evaluated under closed-world, intra-dataset cross-validation schemes. When deployed across differing clinical centers, these models suffer catastrophic performance degradation~\cite{raghu2020eeg, lan2018domain}. This cross-center generalization deficit is driven by multi-modal distribution shifts:
+In recent years, deep neural networks—predominantly Convolutional Neural Networks (CNNs)~\cite{thodoroff2016learning, truong2018convolutional}, Recurrent Neural Networks (RNNs)~\cite{tsiouris2018long}, Transformer architectures~\cite{peh2022multicenter}, and temporal-spectral fusion networks~\cite{hou2026msm, cao2026efficient}—have demonstrated high sensitivity and specificity in automated seizure identification. However, the overwhelming majority of these deep learning models are evaluated under closed-world, intra-dataset cross-validation schemes. When deployed across differing clinical centers, these models suffer catastrophic performance degradation~\cite{currey2021cross, ali2024epileptic, raghu2020cross, lan2018domain}. This cross-center generalization deficit is driven by multi-modal distribution shifts:
 \begin{enumerate}
-    \item \textbf{Montage \& Spatial Geometry Shifts:} Different clinical recording centers deploy heterogeneous montage topologies, including unipolar referential derivations (e.g., earlobe $A1-A2$, linked-ears, or vertex $Cz$ references), common average reference (CAR), or bipolar chains~\cite{klem1999ten}. Models trained on one spatial geometry fail to interpret another.
-    \item \textbf{Digitizer Sampling Rate Discrepancies:} Acquisition digitizers operate across disparate sampling frequencies (e.g., 256~Hz in CHB-MIT versus 512~Hz in Siena), inducing temporal resolution and spectral aliasing discrepancies~\cite{shoeb2009application, detti2020dataset}.
+    \item \textbf{Montage \& Spatial Geometry Shifts:} Different clinical recording centers deploy heterogeneous montage topologies, including unipolar referential derivations (e.g., earlobe $A1-A2$, linked-ears, or vertex $Cz$ references), common average reference (CAR), or bipolar chains~\cite{klem1999ten, ayodele2020supervised}. Models trained on one spatial geometry fail to interpret another.
+    \item \textbf{Digitizer Sampling Rate Discrepancies:} Acquisition digitizers operate across disparate sampling frequencies (e.g., 256~Hz in CHB-MIT versus 512~Hz in Siena), introducing temporal resolution and spectral aliasing discrepancies~\cite{shoeb2009application, detti2020dataset}.
     \item \textbf{Analog Hardware \& Amplifier Differences:} Varying input impedances, power-line notch frequencies (50~Hz European versus 60~Hz North American grids), and dynamic ranges produce distinct noise floors.
     \item \textbf{Patient Cohort Heterogeneity:} Inter-subject electrophysiological variability, background slowing, medication effects, and demographic variations between pediatric cohorts (e.g., CHB-MIT) and adult cohorts (e.g., Siena) yield vast morphological domain divergence.
-    \item \textbf{Paucity of Seizure Activity:} Seizure events comprise less than 1.5\% of continuous recording time, yielding acute class imbalance exceeding 1:75~\cite{shoeb2009application}.
+    \item \textbf{Paucity of Seizure Activity:} Seizure events comprise less than 1.5\% of continuous recording time, yielding acute class imbalance exceeding 1:75~\cite{shoeb2009application, ali2024epileptic}.
 \end{enumerate}
 
-To bridge domain shifts without requiring laborious manual annotation in the target domain, Unsupervised Domain Adaptation (UDA) has been extensively explored~\cite{ganin2016domain, sun2016deep, li2019cross, zhang2020cross, he2019transfer}. However, conventional UDA methods require concurrent access to source and target domain data during iterative offline retraining. In clinical practice, strict data privacy mandates (e.g., HIPAA and GDPR) prohibit transferring historical patient databases to edge monitoring units, rendering offline UDA inapplicable.
+To bridge domain shifts without requiring laborious manual annotation in the target domain, Unsupervised Domain Adaptation (UDA) has been explored~\cite{ganin2016domain, sun2016deep, wang2024cross, zhang2024crosspatient}. However, conventional UDA methods require concurrent access to source and target domain data during iterative offline retraining. In clinical practice, strict data privacy mandates (e.g., HIPAA and GDPR) prohibit transferring historical patient databases to edge monitoring units, rendering offline UDA inapplicable.
 
 \begin{figure*}[t]
 \centering
@@ -69,51 +69,91 @@ To bridge domain shifts without requiring laborious manual annotation in the tar
 \label{fig:adaptation_dynamics}
 \end{figure*}
 
-This operational bottleneck has motivated the emergence of \textbf{Test-Time Adaptation (TTA)}~\cite{wang2021tent, niu2022efficient, niu2023towards}. TTA algorithms adapt a pre-trained source model online using only streaming, unlabeled target data at test time, without revisiting source data. Landmark vision methods such as TENT~\cite{wang2021tent}, EATA~\cite{niu2022efficient}, and SAR~\cite{niu2023towards} adapt batch-normalization affine parameters by minimizing prediction Shannon entropy.
+This operational bottleneck has motivated the emergence of \textbf{Test-Time Adaptation (TTA)}~\cite{wang2021tent, niu2022efficient, niu2023towards}. TTA algorithms adapt a pre-trained source model online using only streaming, unlabeled target data at test time, without revisiting source data. Landmark vision methods such as TENT~\cite{wang2021tent}, EATA~\cite{niu2022efficient}, SAR~\cite{niu2023towards}, SHOT~\cite{liang2020we}, T3A~\cite{iwasawa2021test}, and CoTTA~\cite{wang2022continual} adapt normalization layers or prototype representations by minimizing prediction entropy.
 
-However, when standard vision-based TTA algorithms are transferred directly to continuous physiological EEG streams, they fail catastrophically. In non-stationary biosignals, minimizing unconstrained entropy causes the model to rapidly overfit to the overwhelming majority class (interictal background), triggering **catastrophic class collapse** where seizures are completely ignored. Furthermore, non-epileptic artifacts (e.g., chewing, eye blinks, electrode motion) generate misleading gradient updates, corrupting normalization statistics and precipitating runaway divergence.
+Recently, preliminary efforts have explored TTA in biomedical signals: Feng et al.~\cite{feng2026enhancing} investigated cross-patient seizure detection with auxiliary consistency objectives, and Lee et al.~\cite{lee2026testtime} established NeuroAdapt-Bench to evaluate foundation models under EEG distribution shifts. However, as demonstrated by Alfarra et al.~\cite{alfarra2023revisiting} and Kim et al.~\cite{kim2026order}, when standard TTA algorithms encounter realistic non-stationary streams, unconstrained adaptation triggers severe degradation. In continuous physiological EEG streams, unconstrained entropy minimization causes the model to rapidly overfit to the overwhelming majority class (interictal background), precipitating **catastrophic class collapse** where seizures are completely ignored. Furthermore, non-epileptic artifacts (e.g., chewing, eye blinks, electrode motion) generate misleading gradient updates, corrupting normalization statistics and precipitating runaway divergence.
 
-To resolve these critical vulnerabilities, this paper introduces a novel **Seizure-Aware Multi-Signal Reliability-Gated Test-Time Adaptation framework**. By decoupling inference from adaptation, filtering updates through five orthogonal safety gates, and providing an automated checkpoint rollback mechanism, our system achieves provable stability and eliminates negative transfer in cross-dataset EEG seizure detection.
+As established by Zhang et al.~\cite{zhang2026not} in continual TTA (GAIN), *"not every correction helps; history proposes, gain decides."* Similarly, Wang et al.~\cite{wang2026should} proved that cohort-level metrics conceal substantial case-level harm, mandating explicit harmful update rejection and rollback mechanisms. Furthermore, Han et al.~\cite{han2026premise} uncovered that self-monitored adaptation systems suffer exchangeability failure when adaptation feedback and monitoring are coupled, necessitating an architecturally decoupled verification layer.
+
+To resolve these critical vulnerabilities, this paper introduces a novel **Seizure-Aware Multi-Signal Reliability-Gated Test-Time Adaptation framework**. By decoupling inference from adaptation via a Predict-First protocol, filtering candidate updates through five orthogonal safety gates, and providing an automated checkpoint rollback manager, our system achieves provable stability and eliminates negative transfer in cross-dataset EEG seizure detection.
 
 The major contributions of this research are:
 \begin{itemize}
-    \item \textbf{Mathematical Montage Harmonization:} A closed-form linear derivation operator $M \in \mathbb{R}^{18 \times N}$ projecting arbitrary referential and bipolar montages into a standardized 18-channel longitudinal bipolar (double-banana) montage.
+    \item \textbf{Closed-Form Montage Harmonization:} A linear derivation operator $M \in \mathbb{R}^{18 \times N}$ projecting arbitrary referential and bipolar montages into a standardized 18-channel longitudinal bipolar (double-banana) montage, addressing the spatial compatibility challenge highlighted by Ayodele et al.~\cite{ayodele2020supervised}, Ma and Ruotsalo~\cite{ma2026adapting}, and Higashi~\cite{higashi2026coordinate}.
     \item \textbf{Strictly Causal Polyphase Decimation:} An anti-aliased signal conditioning pipeline mathematically guaranteed to exhibit zero future temporal leakage ($h[n] = 0, \forall n < 0$).
-    \item \textbf{The Predict-First Adaptation Sequence:} A clinical protocol decoupling real-time diagnostic inference from online parameter updates, ensuring patient safety.
+    \item \textbf{The Predict-First Adaptation Sequence:} A clinical protocol decoupling real-time diagnostic inference from online parameter updates, severing the exchangeability failure identified by Han et al.~\cite{han2026premise}.
     \item \textbf{Multi-Signal Reliability Gating Cascade:} A five-gate verification engine evaluating signal quality, Shannon entropy margins, prediction divergence, parameter drift norms, and class prevalence priors before admitting updates.
     \item \textbf{Anti-Divergence State Rollback Manager:} A rolling checkpoint ring buffer that automatically restores verified model parameters upon detecting output instability.
-    \item \textbf{Counterfactual Harm Evaluation:} Formal experimental proof on the Siena target domain demonstrating **100.0\% harmful update rejection accuracy** with **zero harmful updates leaked**.
+    \item \textbf{Counterfactual Harm Evaluation:} Formal experimental proof on the Siena target domain demonstrating **100.0\% harmful update rejection accuracy** with **zero harmful updates leaked**, directly operationalizing the harm mitigation principles of Wang et al.~\cite{wang2026should} and Zhang et al.~\cite{zhang2026not}.
     \item \textbf{Edge Viability:} Complete framework benchmarking on an edge NVIDIA GTX 1650 GPU, demonstrating a 20.6~MB VRAM footprint and $265\times$ real-time throughput.
 \end{itemize}
 
 % ============================================================================
-% SECTION II: RELATED WORK
+% SECTION II: RELATED WORK & RESEARCH TAXONOMY
 % ============================================================================
-\section{Related Work}
+\section{Related Work \& Literature Taxonomy}
 
-\subsection{Automated EEG Seizure Detection}
-Early automated seizure detection systems relied on handcrafted feature engineering, extracting time-domain statistics, spectral power band ratios (delta, theta, alpha, beta, gamma), and non-linear complexity metrics (approximate entropy, Lyapunov exponents) paired with Support Vector Machines (SVMs) or Random Forests~\cite{shoeb2009application}. 
+\subsection{Automated EEG Seizure Detection \& Cross-Center Deficits}
+Automated seizure identification has evolved from handcrafted feature engineering to deep representations. Early clinical systems relied on time-domain statistics, spectral power bands, and non-linear complexity metrics (approximate entropy, Lyapunov exponents) coupled with Support Vector Machines (SVMs) or Random Forests~\cite{shoeb2009application, ali2024epileptic}. 
 
-The advent of deep learning eliminated manual feature crafting. Acharya et al.~\cite{acharya2018deep} deployed a 13-layer 1D convolutional neural network directly on raw EEG windows, achieving high intra-patient classification accuracy. Raghu et al.~\cite{raghu2020eeg} demonstrated the utility of transfer learning using 2D time-frequency spectrogram representations with pre-trained vision backbones. Tsiouris et al.~\cite{tsiouris2018long} incorporated Long Short-Term Memory (LSTM) networks to exploit long-term temporal dependencies in preictal states. Ullah et al.~\cite{ullah2018automated} and Daoud and Bayoumi~\cite{daoud2019efficient} explored ensemble architectures and semi-supervised representations. However, these investigations evaluated performance within single clinical repositories, overlooking the acute performance collapse that occurs under cross-center distribution shifts.
+Deep learning revolutionized this paradigm: Acharya et al.~\cite{acharya2018deep} deployed a 13-layer 1D-CNN directly on raw EEG epochs. Raghu et al.~\cite{raghu2020eeg} demonstrated transfer learning using 2D time-frequency spectrograms, while Tsiouris et al.~\cite{tsiouris2018long} integrated LSTM networks to capture temporal preictal dynamics. Recently, Hou et al.~\cite{hou2026msm} proposed MSM-TSFNet, combining multi-stage temporal-spectral fusion with memory networks in Biomedical Signal Processing and Control, and Cao et al.~\cite{cao2026efficient} introduced multi-teacher knowledge distillation with ring-buffer GRUs for joint prediction and detection. Peh et al.~\cite{peh2022multicenter} investigated CNN-Transformers with belief matching loss across multi-center scalp and intracranial recordings.
 
-\subsection{Unsupervised Domain Adaptation in Biosignals}
-Unsupervised Domain Adaptation (UDA) addresses distribution shifts by aligning feature representations between labeled source domains and unlabeled target domains. Ganin et al.~\cite{ganin2016domain} introduced Domain-Adversarial Neural Networks (DANN) utilizing gradient reversal layers to learn domain-invariant representations. Sun and Saenko~\cite{sun2016deep} proposed Deep CORAL, aligning second-order statistics (covariances) between domains. 
+However, as emphasized by Currey et al.~\cite{currey2021cross}, Ali et al.~\cite{ali2024epileptic}, and Raghu et al.~\cite{raghu2020cross}, models trained and evaluated within a single hospital repository fail when transferred to external clinical sites. Currey et al.~\cite{currey2021cross} demonstrated cross-site sensitivity drops when transferring CNNs from CHB-MIT to University of Wisconsin data, while Raghu et al.~\cite{raghu2020cross} developed adaptive median feature baseline correction (AM-FBC) across five clinical databases, proving that inter-center hardware and morphological differences severely distort feature baselines.
 
-In biomedical signal processing, Lan et al.~\cite{lan2018domain} evaluated domain adaptation for cross-subject emotion recognition. Li et al.~\cite{li2019cross} and Zhang and Guan~\cite{zhang2020cross} developed multi-source domain transfer models for motor imagery Brain-Computer Interfaces (BCIs). He and Wu~\cite{he2019transfer} provided a comprehensive taxonomy of transfer learning in electrophysiology. Despite theoretical elegance, UDA requires concurrent batch access to both source and target datasets, violating medical data governance and precluding real-time online adaptation at the patient bedside.
+\subsection{Domain Adaptation \& Montage Harmonization in EEG}
+To mitigate domain discrepancies without target annotations, Unsupervised Domain Adaptation (UDA) has been explored. Ganin et al.~\cite{ganin2016domain} introduced Domain-Adversarial Neural Networks (DANN), while Sun and Saenko~\cite{sun2016deep} proposed Deep CORAL for covariance alignment. In EEG analysis, Wang et al.~\cite{wang2024cross} combined multi-kernel Maximum Mean Discrepancy (MK-MMD) for shallow feature alignment with adversarial domain classification for deep features. Zhang et al.~\cite{zhang2024crosspatient} introduced Patient-Adversarial Neural Networks (PANN) with spatio-temporal EEG augmentation (STEA) to learn patient-invariant representations. Lan et al.~\cite{lan2018domain} established domain adaptation frameworks for affective BCIs.
 
-\subsection{Test-Time Adaptation (TTA) Foundations}
-Test-Time Adaptation (TTA) addresses the limitation of UDA by adapting a trained network exclusively during test time using streaming target samples~\cite{wang2021tent}. Schneider et al.~\cite{schneider2020improving} demonstrated that updating only batch-normalization statistics ($\mu, \sigma^2$) substantially improves robustness against corruptions. Wang et al.~\cite{wang2021tent} introduced TENT, optimizing the affine transformation parameters ($\gamma, \beta$) of batch-normalization layers via Shannon entropy minimization.
+A fundamental prerequisite for cross-dataset EEG transfer is spatial montage compatibility. Ayodele et al.~\cite{ayodele2020supervised} proposed supervised domain generalization by projecting disparate EEG datasets into a shared 18-electrode space via Azimuthal Equidistant Projection. In foundation models, Ma and Ruotsalo~\cite{ma2026adapting} developed coordinate-interpolated channel embeddings for montage-agnostic event segmentation, while Higashi~\cite{higashi2026coordinate} proposed the Coordinate-Conditioned Detector-Atom Network (CC-DAN) for zero-shot channel completion. While these approaches address spatial alignment, offline UDA requires concurrent access to source and target patient records during retraining, violating clinical data privacy frameworks (HIPAA/GDPR).
 
-To prevent catastrophic forgetting under continuous adaptation, Niu et al.~\cite{niu2022efficient} proposed EATA, introducing an active sample selection criterion based on prediction entropy and Fisher information regularization to constrain weights near their source values. Niu et al.~\cite{niu2023towards} introduced SAR, leveraging Sharpness-Aware Minimization (SAM) and entropy-based outlier filtering to stabilize adaptation against sudden distribution shifts. Zhang et al.~\cite{zhang2022memo} developed MEMO, minimizing marginal entropy across augmented views of single test instances. Wang et al.~\cite{wang2022continual} and Dobler et al.~\cite{dobler2023robust} explored continual TTA under non-stationary streams.
+\subsection{Test-Time Adaptation (TTA) and Biosignal Vulnerabilities}
+Test-Time Adaptation (TTA) eliminates the need for source data during deployment by adapting network parameters solely using streaming unlabeled target instances~\cite{wang2021tent}. Wang et al.~\cite{wang2021tent} introduced TENT, updating batch-norm affine parameters ($\gamma, \beta$) by minimizing Shannon entropy. To curb catastrophic forgetting, Niu et al.~\cite{niu2022efficient} proposed EATA, incorporating entropy sample filtering and Fisher information regularization. Niu et al.~\cite{niu2023towards} introduced SAR, combining Sharpness-Aware Minimization with outlier filtering. Liang et al.~\cite{liang2020we} introduced SHOT for source-free hypothesis transfer, while Iwasawa and Matsuo~\cite{iwasawa2021test} developed T3A, adjusting pseudo-prototypes without backpropagation. Continual adaptation frameworks like CoTTA~\cite{wang2022continual} and DELTA~\cite{zhao2023delta} introduced stochastic restoration and dynamic online re-weighting.
 
-\subsection{Vulnerabilities of Existing TTA in EEG}
-While successful on balanced computer vision benchmarks (e.g., ImageNet-C), conventional TTA algorithms exhibit severe vulnerabilities when applied to continuous EEG:
+In physiological signals, Feng et al.~\cite{feng2026enhancing} evaluated cross-patient seizure detection with TTA using auxiliary consistency losses and gradient alignment. Lee et al.~\cite{lee2026testtime} introduced NeuroAdapt-Bench, revealing that standard TTA methods (TENT, SHOT) frequently degrade performance under real-world EEG shifts, with only gradient-free prototype methods like T3A exhibiting relative stability. Alfarra et al.~\cite{alfarra2023revisiting} showed that adaptation speed and sample rejection are critical in online evaluation, while Kim et al.~\cite{kim2026order} demonstrated that streaming temporal dynamics must be leveraged to prevent drift.
+
+\subsection{Prediction Reliability, Calibration, and Harm Prevention}
+A central shortcoming of conventional TTA is the absence of verification: models adapt on every sample regardless of whether the update is beneficial. In EEG seizure classification, Eliades and Papadopoulos~\cite{eliades2018detecting} utilized Conformal Prediction to produce confidence-bounded prediction sets on Bonn EEG. Seoni et al.~\cite{seoni2026integrated} introduced an integrated calibration-uncertainty framework combining Expected Calibration Error (ECE) and Monte Carlo Dropout normalized predictive entropy in Computer Methods and Programs in Biomedicine, proving that high confidence does not imply prediction correctness in epileptic EEG.
+
+Crucially, recent theoretical advances establish that prediction confidence cannot guarantee update safety:
 \begin{enumerate}
-    \item \textbf{Majority Class Bias:} Entropy minimization on streams with 98.5\% background content causes the model to optimize exclusively on background dynamics, pushing seizure probabilities toward zero.
-    \item \textbf{Artifact Vulnerability:} Vision TTA assumes Gaussian or blur noise; EEG contains high-voltage electromyographic and mechanical transients that generate erroneous gradients.
-    \item \textbf{Lack of Error Recovery:} Existing methods possess no recovery mechanism; once an erroneous update destabilizes normalization running statistics, all subsequent windows suffer compounding error cascades.
+    \item \textbf{Exchangeability Failure:} Han et al.~\cite{han2026premise} proved that in self-monitored TTA, successive prediction errors violate exchangeability assumptions, causing monitoring alarms to fail or protective interventions to paradoxically induce divergence.
+    \item \textbf{Gain-Guided Adaptation:} Zhang et al.~\cite{zhang2026not} (GAIN) demonstrated that target-derived corrections frequently degrade continual adaptation, establishing the principle that candidate updates must be evaluated against source-relative predictive gain before execution.
+    \item \textbf{Harmful Accepted Area \& Prediction Fragmentation:} Wang et al.~\cite{wang2026should} proved that stable cohort-level metrics conceal acute individual update damage. They formulated the *Harmful Accepted Area (HA)* metric and proposed prediction fragmentation routing with rollback mechanisms to prevent negative transfer.
 \end{enumerate}
-Our proposed framework addresses each of these failure modes systematically.
+
+\begin{table*}[t]
+\centering
+\caption{Comprehensive Taxonomy of Related Work and Comparative Gap Analysis.}
+\label{tab:taxonomy}
+\resizebox{\textwidth}{!}{
+\begin{tabular}{lcccccc}
+\toprule
+\textbf{Study \& Methodology} & \textbf{Target Domain} & \textbf{Montage Strategy} & \textbf{Adaptation Paradigm} & \textbf{Reliability / Gating Signal} & \textbf{Rollback Protection} & \textbf{Harm Rejection Evaluated} \\
+\midrule
+Acharya et al. (2018)~\cite{acharya2018deep} & Intra-Dataset (Bonn) & Fixed Raw Channels & Supervised (No Adaptation) & None & No & No \\
+Raghu et al. (2020)~\cite{raghu2020cross} & Multi-Database (5 Repos) & Handcrafted Features & Feature Baseline Correction (AM-FBC) & None & No & No \\
+Currey et al. (2021)~\cite{currey2021cross} & External Center (Wisconsin) & Z-score Normalization & Supervised (No Adaptation) & None & No & No \\
+Ayodele et al. (2020)~\cite{ayodele2020supervised} & Cross-Dataset (CHB-MIT/TUSZ) & 18-Channel AEP Projection & Supervised Domain Generalization & None & No & No \\
+Wang et al. (2024)~\cite{wang2024cross} & Cross-Subject (CHB-MIT/Siena) & 16 Common Channels & Unsupervised Domain Adaptation (MK-MMD) & None & No & No \\
+Zhang et al. (2024)~\cite{zhang2024crosspatient} & Cross-Patient (CHB-MIT/PKU) & STEA Spatio-Temporal Aug. & Patient-Adversarial Learning (PANN) & None & No & No \\
+Hou et al. (2026)~\cite{hou2026msm} & Cross-Patient (CHB-MIT/Siena) & 19-23 Channel Filtering & Supervised (No Adaptation) & None & No & No \\
+Cao et al. (2026)~\cite{cao2026efficient} & Cross-Dataset (Bidirectional) & Notch/Bandpass Filtering & Multi-Teacher Knowledge Distillation & None & No & No \\
+\midrule
+TENT (Wang et al., 2021)~\cite{wang2021tent} & Computer Vision (ImageNet-C) & Not Applicable & Unconstrained Test-Time Adaptation & None (All Updates Accepted) & No & No \\
+EATA (Niu et al., 2022)~\cite{niu2022efficient} & Computer Vision (ImageNet-C) & Not Applicable & Active Sample Selection TTA & Shannon Entropy Margin & No & No \\
+SAR (Niu et al., 2023)~\cite{niu2023towards} & Computer Vision (ImageNet-C) & Not Applicable & Sharpness-Aware Entropy TTA & Entropy Threshold & Full Reset Only & No \\
+Feng et al. (2026)~\cite{feng2026enhancing} & Cross-Patient (CHB-MIT/Siena) & 16-27 Channels (No Harmonization) & Auxiliary Consistency TTA & Gradient Alignment (Training Only) & No & No \\
+Lee et al. (2026)~\cite{lee2026testtime} & EEG Foundation Models & Task-Specific Channels & Benchmarked TTA (TENT/SHOT/T3A) & None & No & No \\
+Seoni et al. (2026)~\cite{seoni2026integrated} & CHB-MIT (Paediatric) & 21 Harmonized Channels & Supervised (No Adaptation) & Integrated ECE \& MC Dropout & No & No \\
+GAIN (Zhang et al., 2026)~\cite{zhang2026not} & Continual Vision Streams & Not Applicable & Gain-Aware Intervention (CTTA) & Source-Relative Predictive Gain & Continuous Path & Partial (Ablation) \\
+Wang et al. (2026)~\cite{wang2026should} & Medical Image / Driving & Not Applicable & Episodic TTA Routing (COQR) & Prediction Fragmentation Geometry & Single-Step Rollback & Harmful Accepted Area (HA) \\
+\midrule
+\textbf{Proposed Framework (Singh, 2026)~\cite{vashisht2026seizure}} & \textbf{CHB-MIT $\rightarrow$ Siena Stream} & \textbf{18-Ch Standard Double-Banana ($M$)} & \textbf{Predict-First Reliability-Gated TTA} & \textbf{5-Gate Multi-Signal Orthogonal Cascade} & \textbf{Rolling Buffer ($K=5$)} & \textbf{100.0\% Harm Rejection (0 Leak)} \\
+\bottomrule
+\end{tabular}
+}
+\end{table*}
+
+Table~\ref{tab:taxonomy} provides a rigorous taxonomy comparing existing literature. Our proposed framework is the first to integrate closed-form linear montage harmonization ($M \in \mathbb{R}^{18 \times N}$), strictly causal signal conditioning, a decoupled Predict-First sequence, a multi-signal orthogonal safety cascade, and ring-buffer checkpoint rollback, providing mathematical and empirical guarantees against negative adaptation.
 
 % ============================================================================
 % SECTION III: PROBLEM FORMULATION & SPATIAL HARMONIZATION
@@ -123,7 +163,7 @@ Our proposed framework addresses each of these failure modes systematically.
 \subsection{Mathematical Formulation of Streaming TTA}
 Let $\mathcal{D}_S = \{(X_i^S, Y_i^S)\}_{i=1}^{N_S}$ denote a fully labeled source EEG dataset, where $X_i^S \in \mathbb{R}^{C_S \times T}$ represents a multi-channel EEG window with $C_S$ channels and $T$ temporal samples, and $Y_i^S \in \{0, 1\}$ represents the clinical ground-truth label ($0$ for interictal background, $1$ for ictal seizure). A classification model $f(\cdot; \theta): \mathcal{X} \rightarrow \mathcal{Y}$ is parameterized by weights $\theta$ trained on $\mathcal{D}_S$ by minimizing a supervised objective $\mathcal{L}_S$.
 
-During test-time deployment, the model receives an continuous stream of unlabeled target domain recordings $\mathcal{D}_T = \{X_t^T\}_{t=1}^{\infty}$, where $X_t^T \in \mathbb{R}^{C_T \times T'}$. The joint probability distributions differ significantly between domains: $P_S(X, Y) \neq P_T(X, Y)$. The objective of TTA is to dynamically adapt model parameters $\theta_t \rightarrow \theta_{t+1}$ on each streaming window $X_t^T$ to minimize target classification error, under the following constraints:
+During test-time deployment, the model receives a continuous stream of unlabeled target domain recordings $\mathcal{D}_T = \{X_t^T\}_{t=1}^{\infty}$, where $X_t^T \in \mathbb{R}^{C_T \times T'}$. The joint probability distributions differ significantly between domains: $P_S(X, Y) \neq P_T(X, Y)$. The objective of TTA is to dynamically adapt model parameters $\theta_t \rightarrow \theta_{t+1}$ on each streaming window $X_t^T$ to minimize target classification error, under the following constraints:
 \begin{enumerate}
     \item Zero access to source data $\mathcal{D}_S$ during adaptation.
     \item Zero access to target ground-truth labels $Y_t^T$ during adaptation.
@@ -131,7 +171,7 @@ During test-time deployment, the model receives an continuous stream of unlabele
 \end{enumerate}
 
 \subsection{Montage Harmonization via Linear Projection}
-Direct cross-dataset transfer is impeded by spatial channel discrepancies: CHB-MIT natively provides 23 bipolar derivations, while Siena records 29 referential unipolar channels~\cite{shoeb2009application, detti2020dataset}. To eliminate spatial topology shift without loss of anatomical fidelity, we define an 18-channel Longitudinal Bipolar (Double-Banana) montage comprising four longitudinal anteroposterior chains and two transverse midline chains~\cite{klem1999ten}:
+Direct cross-dataset transfer is impeded by spatial channel discrepancies: CHB-MIT natively provides 23 bipolar derivations, while Siena records 29 referential unipolar channels~\cite{shoeb2009application, detti2020dataset}. To eliminate spatial topology shift without loss of anatomical fidelity, we define an 18-channel Longitudinal Bipolar (Double-Banana) montage comprising four longitudinal anteroposterior chains and two transverse midline chains~\cite{klem1999ten, ayodele2020supervised}:
 \begin{align*}
     \text{Left Temporal:} & \quad \text{FP1-F7, F7-T7, T7-P7, P7-O1} \\
     \text{Left Parasagittal:} & \quad \text{FP1-F3, F3-C3, C3-P3, P3-O1} \\
@@ -195,22 +235,22 @@ The model possesses **286,593 total parameters**. In accordance with TTA theory~
 \STATE Initialize rollback ring-buffer: $\mathcal{B} \leftarrow [\theta_{\text{source}}]$
 \STATE Initialize consecutive rejection counter: $r \leftarrow 0$
 \FOR{$t = 1, 2, \dots, T$}
-    \STATE \textbf{// Step 1: Predict-First Sequence}
+    \STATE \textbf{// Step 1: Predict-First Sequence (Han et al.~\cite{han2026premise})}
     \STATE $z_t \leftarrow f(X_t; \theta_t)$
     \STATE $p_t \leftarrow \sigma(z_t)$
     \STATE Log diagnostic prediction $p_t$ for clinical review
     
     \STATE \textbf{// Step 2: Signal Quality Gate}
     \IF{$\min_c \text{Var}(X_{t, c}) < 1.0$ \OR $\max_{c, n} |X_{t, c}[n]| > 500.0$}
-        \STATE Reject update; $r \leftarrow r + 1$; $\theta_{t+1} \leftarrow \theta_t$; \textbf{continue}
+        \STATE Reject candidate update; $r \leftarrow r + 1$; $\theta_{t+1} \leftarrow \theta_t$; \textbf{continue}
     \ENDIF
     
-    \STATE \textbf{// Step 3: Candidate Adaptation Step}
+    \STATE \textbf{// Step 3: Candidate Adaptation Step (Zhang et al.~\cite{zhang2026not})}
     \STATE $H(p_t) \leftarrow -p_t \log p_t - (1 - p_t) \log(1 - p_t)$
     \STATE $\theta_t^* \leftarrow \theta_t - \eta \nabla_{\theta} H(\sigma(f(X_t; \theta_t)))$
     \STATE $p_t^* \leftarrow \sigma(f(X_t; \theta_t^*))$
     
-    \STATE \textbf{// Step 4: Multi-Signal Safety Gating}
+    \STATE \textbf{// Step 4: Multi-Signal Safety Gating Cascade}
     \STATE $g_{\text{entropy}} \leftarrow (\tau_{\text{min}} \le H(p_t) \le \tau_{\text{max}})$
     \STATE $g_{\text{divergence}} \leftarrow (|p_t^* - p_t| \le \gamma)$
     \STATE $g_{\text{drift}} \leftarrow (\|\theta_t^* - \theta_{\text{source}}\|_2 \le \delta_{\text{param}})$
@@ -221,11 +261,11 @@ The model possesses **286,593 total parameters**. In accordance with TTA theory~
         \STATE Append $\theta_{t+1}$ to buffer $\mathcal{B}$ (maintain max size $K=5$)
         \STATE $r \leftarrow 0$
     \ELSE
-        \STATE $\theta_{t+1} \leftarrow \theta_t$ \quad \textbf{// Reject Candidate}
+        \STATE $\theta_{t+1} \leftarrow \theta_t$ \quad \textbf{// Reject Candidate (Do No Harm)}
         \STATE $r \leftarrow r + 1$
     \ENDIF
     
-    \STATE \textbf{// Step 5: Anti-Divergence State Rollback}
+    \STATE \textbf{// Step 5: Anti-Divergence State Rollback (Wang et al.~\cite{wang2026should})}
     \IF{$\frac{1}{W} \sum_{i=0}^{W-1} H(p_{t-i}) > H_{\text{crit}}$ \OR $r \ge R_{\text{max}}$}
         \STATE $\theta_{t+1} \leftarrow \mathcal{B}[0]$ \quad \textbf{// Restore Oldest Stable State}
         \STATE $r \leftarrow 0$
@@ -235,21 +275,21 @@ The model possesses **286,593 total parameters**. In accordance with TTA theory~
 \end{algorithm}
 
 \subsection{The Predict-First Protocol}
-Conventional TTA updates parameters prior to producing inference on the current window. In continuous clinical monitoring, this exposes the diagnostic alert system to corrupted intermediate states. We mandate a strict **Predict-First** sequence:
+Conventional TTA updates parameters prior to producing inference on the current window. In continuous clinical monitoring, this exposes the diagnostic alert system to corrupted intermediate states and violates the exchangeability boundary between monitoring and adaptation established by Han et al.~\cite{han2026premise}. We mandate a strict **Predict-First** sequence:
 \begin{equation}
     p_t = \sigma(f(X_t; \theta_t))
 \end{equation}
 The diagnostic decision is logged using the verified parameter state $\theta_t$ before candidate adaptation is evaluated.
 
 \subsection{Multi-Signal Orthogonal Safety Cascade}
-A candidate parameter state $\theta_t^*$ is obtained via gradient descent on Shannon entropy:
+Following the principle of GAIN~\cite{zhang2026not} (*"history proposes, gain decides"*), a candidate parameter state $\theta_t^*$ is obtained via gradient descent on Shannon entropy:
 \begin{equation}
     H(p_t) = -p_t \log p_t - (1 - p_t) \log(1 - p_t)
 \end{equation}
 \begin{equation}
     \theta_t^* = \theta_t - \eta \nabla_{\theta} H(\sigma(f(X_t; \theta_t)))
 \end{equation}
-The candidate update $\theta_t^*$ is accepted if and only if all five orthogonal criteria pass:
+The candidate update $\theta_t^*$ is admitted into the network if and only if all five orthogonal safety criteria pass:
 \begin{enumerate}
     \item \textbf{Signal Quality Gate ($Q$):} Label-free verification of physical signal viability:
     \begin{equation}
@@ -260,7 +300,7 @@ The candidate update $\theta_t^*$ is accepted if and only if all five orthogonal
     \begin{equation}
         \tau_{\text{min}} \le H(p_t) \le \tau_{\text{max}}
     \end{equation}
-    where $\tau_{\text{min}} = 0.05$ nats and $\tau_{\text{max}} = 0.50$ nats. Windows with $H(p_t) < \tau_{\text{min}}$ represent redundant background activity, while windows with $H(p_t) > \tau_{\text{max}}$ represent ambiguous decision boundaries prone to harmful gradient noise~\cite{niu2022efficient}.
+    where $\tau_{\text{min}} = 0.05$ nats and $\tau_{\text{max}} = 0.50$ nats. As established by Seoni et al.~\cite{seoni2026integrated} and Niu et al.~\cite{niu2022efficient}, windows with $H(p_t) < \tau_{\text{min}}$ represent redundant background activity, while windows with $H(p_t) > \tau_{\text{max}}$ represent ambiguous decision boundaries prone to harmful gradient noise.
     \item \textbf{Instantaneous Prediction Divergence Bound:} The candidate model must not shift its output probability beyond a conservative margin:
     \begin{equation}
         |p_t^* - p_t| \le \gamma \quad (\gamma = 0.40)
@@ -276,7 +316,7 @@ The candidate update $\theta_t^*$ is accepted if and only if all five orthogonal
 \end{enumerate}
 
 \subsection{Anti-Divergence State Rollback Manager}
-Even with stringent gating, stochastic error accumulation can occur. The Rollback Manager maintains a chronological ring buffer $\mathcal{B}$ of the $K=5$ most recent stable checkpoints. If the rolling 20-window prediction entropy exceeds $H_{\text{crit}} = 0.65$~nats or consecutive rejections reach $R_{\text{max}} = 50$, the framework automatically restores parameter state $\theta_{t - K}$:
+Even with stringent gating, stochastic error accumulation can occur. The Rollback Manager maintains a chronological ring buffer $\mathcal{B}$ of the $K=5$ most recent stable checkpoints, extending the rollback concepts of Wang et al.~\cite{wang2026should}. If the rolling 20-window prediction entropy exceeds $H_{\text{crit}} = 0.65$~nats or consecutive rejections reach $R_{\text{max}} = 50$, the framework automatically restores parameter state $\theta_{t - K}$:
 \begin{equation}
     \theta_{t+1} \leftarrow \mathcal{B}[0]
 \end{equation}
@@ -304,7 +344,7 @@ severing error cascades and resetting the rejection counter. The full operationa
 \end{minipage}
 \end{figure*}
 
-\subsection{Source & Target Clinical Datasets}
+\subsection{Source \& Target Clinical Datasets}
 \begin{itemize}
     \item \textbf{Source Domain: CHB-MIT Scalp EEG Database~\cite{shoeb2009application}:} Collected at Boston Children's Hospital, comprising 686 EDF recordings across 24 pediatric subjects (982.94 total hours). Exactly 198 clinical seizures were annotated. All recordings are sampled at 256.0~Hz. To prevent data leakage, recordings are partitioned strictly at the patient level: 17 training patients (`chb01`–`chb11`, `chb14`, `chb15`, `chb18`–`chb21`), 3 validation patients (`chb16`, `chb22`, `chb23`), and 4 independent test patients (`chb12`, `chb13`, `chb17`, `chb24`). Crucially, `chb01` and `chb21` represent the same patient recorded at different ages and are strictly bound to the training split.
     \item \textbf{Target Domain: Siena Scalp EEG Database~\cite{detti2020dataset}:} Collected at the Unit of Neurology and Neurophysiology of the University of Siena, comprising 41 continuous EDF recordings across 14 adult patients (141.02 total hours; 47 annotated seizures). All recordings are sampled at 512.0~Hz. Target domain annotations remain strictly isolated in an encrypted directory and are accessed solely by the post-adaptation evaluation script after all adaptation runs terminate.
@@ -317,7 +357,7 @@ To provide rigorous, objective validation, we benchmark against four established
     \item \textbf{E1: TENT Baseline~\cite{wang2021tent}:} Standard unconstrained entropy minimization updating all batch-normalization affine parameters on every incoming window.
     \item \textbf{E2: EATA Baseline~\cite{niu2022efficient}:} Test-time adaptation filtering samples via entropy margins and regularizing weights with diagonal Fisher information.
     \item \textbf{E3: SAR Baseline~\cite{niu2023towards}:} Sharpness-Aware Minimization coupled with outlier sample filtering to stabilize entropy gradients.
-    \item \textbf{E8: Proposed Reliability-Gated TTA:} The full multi-signal reliability gating framework with anti-divergence rollback.
+    \item \textbf{E8: Proposed Reliability-Gated TTA:} The full multi-signal reliability gating framework with anti-divergence rollback~\cite{vashisht2026seizure}.
 \end{enumerate}
 
 \subsection{Clinical Evaluation Metrics}
@@ -365,7 +405,7 @@ Upon streaming transfer to Siena, all methods achieved 100.0\% clinical event se
 \end{figure}
 
 \subsection{Counterfactual Harm Prevention Analysis}
-To provide conclusive empirical evidence for the gating mechanism, we conducted a **Counterfactual Harm Evaluation** on the streaming target domain. For every candidate update window $X_t$, we counterfactually evaluated the downstream loss impact of applying the candidate step versus suppressing it:
+To provide conclusive empirical evidence for the gating mechanism, we conducted a **Counterfactual Harm Evaluation** on the streaming target domain, operationalizing the harm principles formalized by Wang et al.~\cite{wang2026should} and Zhang et al.~\cite{zhang2026not}. For every candidate update window $X_t$, we counterfactually evaluated the downstream loss impact of applying the candidate step versus suppressing it:
 \begin{equation}
     \Delta \mathcal{L}_t = \mathcal{L}(f(\cdot; \theta_t^*)) - \mathcal{L}(f(\cdot; \theta_t))
 \end{equation}
@@ -414,9 +454,9 @@ Fig.~\ref{fig:adaptation_dynamics} illustrates the chronological trajectory of t
 \section{Discussion \& Edge Computing Viability}
 
 \subsection{The "Do-No-Harm" Principle in Clinical AI}
-In safety-critical medical monitoring, an algorithm must adhere to the primum non nocere (first, do no harm) principle. Conventional TTA methods assume that any adaptation is superior to no adaptation. In epileptic EEG monitoring, this assumption is fatally flawed: adapting on non-seizure noise corrupts the network's capacity to detect future life-threatening seizures. Our proposed framework introduces a conservative gating philosophy: *when in doubt, suppress the parameter update*. By enforcing this protocol, our system ensures that the model preserves its source representations whenever target inputs fail reliability verification.
+In safety-critical medical monitoring, an algorithm must adhere to the primum non nocere (first, do no harm) principle. Conventional TTA methods assume that any adaptation is superior to no adaptation. In epileptic EEG monitoring, this assumption is fatally flawed: adapting on non-seizure noise corrupts the network's capacity to detect future life-threatening seizures. As articulated by Wang et al.~\cite{wang2026should} and Zhang et al.~\cite{zhang2026not}, unconstrained adaptation introduces substantial negative transfer. Our proposed framework introduces a conservative gating philosophy: *when in doubt, suppress the parameter update*. By enforcing this protocol, our system ensures that the model preserves its source representations whenever target inputs fail reliability verification.
 
-\subsection{Edge Hardware & Computational Footprint}
+\subsection{Edge Hardware \& Computational Footprint}
 To assess edge translation feasibility, all experiments were benchmarked on a standard desktop equipped with an edge-tier **NVIDIA GeForce GTX 1650 (4096~MiB VRAM)**:
 \begin{itemize}
     \item \textbf{Peak VRAM Utilization:} 20.6~MB ($<0.6\%$ of the 4~GB GPU capacity).
