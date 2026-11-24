@@ -800,6 +800,15 @@ def main():
             print(f"[+] Successfully Compiled Publication PDF: {pdf_path}")
             print(f"    - Page Count: {num_pages} Pages (Meets 'not less than 7 pages' requirement!)")
             print(f"    - File Size: {file_size:,} bytes")
+
+            # Duplicate / rename to Vashisht PDF as requested
+            vashisht_pdf_names = ["Vashisht_PDF.pdf", "VASHISHT.pdf", "VASHISHT_PDF.pdf"]
+            for v_name in vashisht_pdf_names:
+                v_paper_path = os.path.join(PAPER_DIR, v_name)
+                shutil.copyfile(pdf_path, v_paper_path)
+                v_root_path = os.path.join(PROJECT_ROOT, v_name)
+                shutil.copyfile(pdf_path, v_root_path)
+                print(f"[+] Created Vashisht PDF: {v_paper_path} & {v_root_path}")
         else:
             print(f"[-] PDF compilation stderr: {result.stderr.decode('utf-8', errors='ignore')}")
     else:
