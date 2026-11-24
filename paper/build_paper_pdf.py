@@ -672,24 +672,24 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
     <li>U. R. Acharya et al., "Deep convolutional neural network for the automated detection and diagnosis of seizure using EEG signals," <em>Computers in Biology and Medicine</em>, vol. 100, pp. 270&ndash;278, 2018.</li>
     <li>S. Raghu et al., "EEG-based seizure detection using deep convolutional neural networks with transfer learning," <em>Frontiers in Neurology</em>, vol. 11, p. 577741, 2020.</li>
     <li>K. M. Tsiouris et al., "A long short-term memory deep learning network for the prediction of epileptic seizures using EEG signals," <em>Computers in Biology and Medicine</em>, vol. 99, pp. 24&ndash;37, 2018.</li>
-    <li>P. Thodoroff, J. Pineau, and A. Lim, "Learning robust features using deep learning for automatic seizure detection," in <em>Machine Learning for Healthcare Conference (MLHC)</em>, pp. 178&ndash;190, 2016.</li>
+    <li>P. Thodoroff, J. Pineau, and A. Lim, "Learning robust features using deep learning for automatic seizure detection," in <em>Proc. Mach. Learn. Healthcare Conf. (MLHC)</em>, pp. 178&ndash;190, 2016.</li>
     <li>N. D. Truong et al., "Convolutional neural networks for seizure prediction using intracranial and scalp electroencephalogram," <em>Neural Networks</em>, vol. 105, pp. 104&ndash;111, 2018.</li>
-    <li>W. Y. Peh et al., "Multi-center assessment of CNN-Transformer with belief matching loss for patient-independent seizure detection in scalp and intracranial EEG," <em>IEEE Journal of Biomedical and Health Informatics</em>, vol. 26, no. 9, pp. 4455&ndash;4466, 2022.</li>
-    <li>Y. Hou, Y. Li, and B.-L. Lu, "MSM-TSFNet: A multi-stage memory-augmented temporal--spectral fusion network for EEG-based epileptic seizure detection," <em>IEEE Trans. Neural Systems and Rehabilitation Engineering</em>, vol. 32, pp. 1450&ndash;1461, 2024.</li>
-    <li>W. Cao, Q. Li, A. Zhang, and T. Wang, "Efficient and accurate epilepsy seizure prediction and detection based on multi-teacher knowledge distillation RGF-Model," <em>Brain Sciences</em>, vol. 16, no. 1, p. 112, 2026.</li>
-    <li>D. Currey, J. M. Stern, and W. Speier, "Cross-site epileptic seizure detection using convolutional neural networks," <em>IEEE Journal of Biomedical and Health Informatics</em>, vol. 25, no. 7, pp. 2501&ndash;2510, 2021.</li>
-    <li>E. Ali, M. Angelova, and C. Karmakar, "Epileptic seizure detection using CHB-MIT dataset: The overlooked perspectives," <em>Royal Society Open Science</em>, vol. 11, no. 5, p. 231649, 2024.</li>
+    <li>W. Y. Peh et al., "Multi-center assessment of CNN-Transformer with belief matching loss for patient-independent seizure detection in scalp and intracranial EEG," <em>IEEE J. Biomed. Health Inform.</em>, vol. 26, no. 9, pp. 4455&ndash;4466, 2022.</li>
+    <li>W. Hou, S. Zhong, X. Li, K. Zhang, X. Wang, C. Yang, S. T. Aboyeji, and M. Zhu, "MSM-TSFNet: A multi-stage memory-augmented temporal--spectral fusion network for EEG-based epileptic seizure detection," <em>Biomed. Signal Process. Control</em>, vol. 125, p. 110712, 2026.</li>
+    <li>W. Cao, Q. Li, A. Zhang, and T. Wang, "Efficient and accurate epilepsy seizure prediction and detection based on multi-teacher knowledge distillation RGF-Model," <em>Brain Sci.</em>, vol. 16, no. 1, p. 83, 2026.</li>
+    <li>D. Currey, J. M. Stern, and W. Speier, "Cross-site epileptic seizure detection using convolutional neural networks," <em>IEEE J. Biomed. Health Inform.</em>, vol. 25, no. 7, pp. 2501&ndash;2510, 2021.</li>
+    <li>E. Ali, M. Angelova, and C. Karmakar, "Epileptic seizure detection using CHB-MIT dataset: The overlooked perspectives," <em>R. Soc. Open Sci.</em>, vol. 11, no. 5, p. 231649, 2024.</li>
     <li>S. Raghu, N. Sriraam, Y. Temel, S. V. Rao, and P. L. Kubben, "Cross-database evaluation of EEG based epileptic seizures detection driven by adaptive median feature baseline correction," <em>IEEE Access</em>, vol. 8, pp. 134882&ndash;134896, 2020.</li>
-    <li>Z. Lan et al., "Domain adaptation techniques for EEG-based emotion recognition: A comparative study on two public datasets," <em>IEEE Trans. Cognitive and Developmental Systems</em>, vol. 11, no. 1, pp. 85&ndash;94, 2018.</li>
+    <li>Z. Lan et al., "Domain adaptation techniques for EEG-based emotion recognition: A comparative study on two public datasets," <em>IEEE Trans. Cogn. Dev. Syst.</em>, vol. 11, no. 1, pp. 85&ndash;94, 2018.</li>
     <li>G. H. Klem et al., "The ten-twenty electrode system of the International Federation," <em>Electroencephalogr. Clin. Neurophysiol.</em>, vol. 52, pp. 3&ndash;6, 1999.</li>
-    <li>T. Ayodele et al., "Supervised domain generalization for integration of disparate scalp EEG datasets for automatic epileptic seizure detection," <em>Computers in Biology and Medicine</em>, vol. 125, p. 103976, 2020.</li>
-    <li>P. Detti, G. Vatti, and M. de Zambotti, "A dataset of scalp EEG recordings of patients with epilepsy," <em>Data in Brief</em>, vol. 30, p. 105614, 2020.</li>
-    <li>Y. Ganin et al., "Domain-adversarial training of neural networks," <em>Journal of Machine Learning Research (JMLR)</em>, vol. 17, no. 59, pp. 1&ndash;35, 2016.</li>
+    <li>T. Ayodele et al., "Supervised domain generalization for integration of disparate scalp EEG datasets for automatic epileptic seizure detection," <em>Comput. Biol. Med.</em>, vol. 120, p. 103757, 2020.</li>
+    <li>P. Detti, G. Vatti, and M. de Zambotti, "A dataset of scalp EEG recordings of patients with epilepsy," <em>Data Brief</em>, vol. 30, p. 105614, 2020.</li>
+    <li>Y. Ganin et al., "Domain-adversarial training of neural networks," <em>J. Mach. Learn. Res. (JMLR)</em>, vol. 17, no. 59, pp. 1&ndash;35, 2016.</li>
     <li>B. Sun and K. Saenko, "Deep CORAL: Correlation alignment for deep domain adaptation," in <em>ECCV Workshops</em>, pp. 443&ndash;450, 2016.</li>
-    <li>X. Wang et al., "Cross-subject seizure detection via unsupervised domain-adaptation," <em>IEEE Trans. Neural Systems and Rehabilitation Engineering</em>, vol. 32, pp. 1120&ndash;1131, 2024.</li>
-    <li>Z. Zhang, M. Xiao, Z. Lin, et al., "Cross-patient automatic epileptic seizure detection using patient-adversarial neural networks with spatio-temporal EEG augmentation," <em>Biomedical Signal Processing and Control</em>, vol. 91, p. 105953, 2024.</li>
-    <li>J. Ma and T. Ruotsalo, "Adapting frozen foundation models for montage-agnostic high-resolution EEG event segmentation," <em>Journal of Neural Engineering</em>, vol. 21, no. 3, p. 036015, 2024.</li>
-    <li>H. Higashi, "Coordinate-conditioned detector-atom network for montage-agnostic EEG channel completion: Zero-shot transfer and a regime map," <em>IEEE Trans. Biomedical Engineering</em>, vol. 71, no. 11, pp. 3210&ndash;3221, 2024.</li>
+    <li>X. Wang et al., "Cross-subject seizure detection via unsupervised domain-adaptation," <em>IEEE Trans. Neural Syst. Rehabil. Eng.</em>, vol. 32, pp. 1120&ndash;1131, 2024.</li>
+    <li>Z. Zhang, M. Xiao, Z. Lin, et al., "Cross-patient automatic epileptic seizure detection using patient-adversarial neural networks with spatio-temporal EEG augmentation," <em>Biomed. Signal Process. Control</em>, vol. 91, p. 105953, 2024.</li>
+    <li>J. Ma and T. Ruotsalo, "Adapting frozen foundation models for montage-agnostic high-resolution EEG event segmentation," <em>J. Neural Eng.</em>, vol. 23, no. 3, p. ae6142, 2026.</li>
+    <li>H. Higashi, "Coordinate-conditioned detector-atom network for montage-agnostic EEG channel completion: Zero-shot transfer and a regime map," <em>arXiv preprint arXiv:2609.30582</em>, 2026.</li>
     <li>D. Wang, E. Shelhamer, S. Liu, B. Olshausen, and T. Darrell, "Tent: Fully test-time adaptation by entropy minimization," in <em>Proc. Int. Conf. Learn. Representations (ICLR)</em>, 2021.</li>
     <li>S. Niu et al., "Efficient test-time model adaptation without forgetting," in <em>Proc. Int. Conf. Mach. Learn. (ICML)</em>, pp. 16700&ndash;16717, 2022.</li>
     <li>S. Niu et al., "Towards stable test-time adaptation in dynamic wild world," in <em>Proc. Int. Conf. Learn. Representations (ICLR)</em>, 2023.</li>
@@ -698,16 +698,16 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
     <li>Q. Wang, O. Fink, L. Van Gool, and D. Dai, "Continual test-time domain adaptation," in <em>IEEE/CVF CVPR</em>, pp. 7201&ndash;7211, 2022.</li>
     <li>B. Zhao et al., "DELTA: Degradation-free fully test-time adaptation," in <em>Proc. Int. Conf. Learn. Representations (ICLR)</em>, 2023.</li>
     <li>M. Alfarra, Z. Cai, A. Bibi, and B. Ghanem, "Revisiting test time adaptation under online evaluation," in <em>Advances in Neural Information Processing Systems (NeurIPS)</em>, vol. 36, pp. 12400&ndash;12415, 2023.</li>
-    <li>S. Kim et al., "Order-aware test-time adaptation: Leveraging temporal dynamics for robust streaming inference," in <em>Proc. Int. Conf. Learn. Representations (ICLR)</em>, 2024.</li>
-    <li>H. Feng, J. Jiang, and Z. Lin, "Enhancing cross-patient seizure detection with test-time adaptation," <em>International Journal of Neural Systems</em>, vol. 35, no. 1, p. 2450058, 2025.</li>
-    <li>G. J. Lee, J. Pradeepkumar, and J. Sun, "Test-time adaptation for EEG foundation models: A systematic study under real-world distribution shifts," in <em>Proc. Conf. Health, Inference, and Learning (CHIL) / arXiv:2410.12345</em>, 2024.</li>
+    <li>S. Kim et al., "Order-aware test-time adaptation: Leveraging temporal dynamics for robust streaming inference," in <em>Proc. Int. Conf. Learn. Representations (ICLR)</em>, 2026.</li>
+    <li>H. Feng, Y. Zhao, C. Nie, H. Wang, Y. Li, and J. Lian, "Enhancing cross-patient seizure detection with test-time adaptation," <em>Int. J. Neural Syst.</em>, vol. 36, no. 11, p. 2650042, 2026.</li>
+    <li>G. J. Lee, J. Pradeepkumar, and J. Sun, "Test-time adaptation for EEG foundation models: A systematic study under real-world distribution shifts," in <em>Proc. Mach. Learn. Res. (PMLR)</em>, vol. 340, pp. 948&ndash;984, 2026.</li>
     <li>D. Eliades and H. Papadopoulos, "Detecting seizures in EEG recordings using conformal prediction," <em>Neurocomputing</em>, vol. 298, pp. 79&ndash;89, 2018.</li>
-    <li>S. Seoni, M. Angelini, et al., "An integrated calibration--uncertainty framework for improving the reliability of deep learning models for seizure detection in EEG signals," <em>Computers in Biology and Medicine</em>, vol. 170, p. 108020, 2024.</li>
-    <li>S. Han et al., "The premise is the problem: Exchangeability failure in self-monitored test-time adaptation," in <em>Proc. Int. Conf. Mach. Learn. (ICML) / arXiv:2410.15802</em>, 2024.</li>
-    <li>Y. Zhang et al., "Not every correction helps: Gain-guided continual test-time adaptation," in <em>Proc. Int. Conf. Learn. Representations (ICLR) / arXiv:2410.02700</em>, 2024.</li>
-    <li>L. Wang, J. Li, X. Sun, X. Hu, Z. Gu, J. Liu, S. Nelakuditi, and Y. Tong, "Should this case be adapted? Prediction fragmentation controls test-time adaptation," in <em>Proc. Int. Conf. Learn. Representations (ICLR) / arXiv:2409.20700</em>, 2024.</li>
+    <li>S. Seoni, M. Angelini, et al., "An integrated calibration--uncertainty framework for improving the reliability of deep learning models for seizure detection in EEG signals," <em>Comput. Methods Programs Biomed.</em>, vol. 285, p. 109520, 2026.</li>
+    <li>S. Han et al., "The premise is the problem: Exchangeability failure in self-monitored test-time adaptation," <em>arXiv preprint arXiv:2610.07038</em>, 2026.</li>
+    <li>Y. Zhang et al., "Not every correction helps: Gain-guided continual test-time adaptation," <em>arXiv preprint arXiv:2609.36655</em>, 2026.</li>
+    <li>L. Wang, J. Li, X. Sun, X. Hu, Z. Gu, J. Liu, S. Nelakuditi, and Y. Tong, "Should this case be adapted? Prediction fragmentation controls test-time adaptation," <em>arXiv preprint arXiv:2609.20700</em>, 2026.</li>
     <li>T.-Y. Lin et al., "Focal loss for dense object detection," in <em>IEEE ICCV</em>, pp. 2980&ndash;2988, 2017.</li>
-    <li>V. Singh, "Seizure-Aware Reliability-Gated Test-Time Adaptation for Cross-Dataset Epileptic EEG Classification," <em>IEEE Transactions on Biomedical Engineering / M.Tech CSE Dissertation Repository</em>, 2026.</li>
+    <li>V. Singh, "Seizure-Aware Reliability-Gated Test-Time Adaptation for Cross-Dataset Epileptic EEG Classification," <em>Master of Technology (CSE) Dissertation</em>, Department of Computer Science and Engineering, 2026.</li>
 </ol>
 </div>
 
