@@ -1,0 +1,9 @@
+{
+  "total_candidate_windows": 2299,
+  "harmful_blocked": 1990,
+  "harmful_leaked": 167,
+  "beneficial_accepted": 8,
+  "beneficial_rejected": 134,
+  "harmful_rejection_accuracy": 92.26,
+  "gate_precision": 4.57
+}

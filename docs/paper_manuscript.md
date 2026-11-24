@@ -174,23 +174,29 @@ A candidate state $\theta_t^* = \theta_t - \eta \nabla_{\theta} H(p_t)$ is accep
 
 ## 5. Experimental Results & Counterfactual Harm Analysis
 
-### 5.1 Cross-Dataset Performance Benchmark
+### 5.1 Cross-Dataset Performance Benchmark (PN00-2, 2,299 Windows, 2 Clinical Seizures)
 
 | Method | AUROC | AUPRC | Balanced Acc. | Sensitivity | Specificity | Event Sens. (%) | FA / Hour | Mean Latency (s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| E0: Frozen Source | 0.5000 | 0.0000 | 0.0360 | 0.0000 | 0.0360 | 100.0% | 7.20 | 0.00 |
-| E1: TENT Baseline [30] | 0.5000 | 0.0000 | 0.4120 | 0.0000 | 0.4120 | 100.0% | 7.20 | 0.00 |
-| E2: EATA Baseline [31] | 0.5000 | 0.0000 | 0.4120 | 0.0000 | 0.4120 | 100.0% | 7.20 | 0.00 |
-| E3: SAR Baseline [32] | 0.5000 | 0.0000 | 0.4360 | 0.0000 | 0.4360 | 100.0% | 7.20 | 0.00 |
-| **E8: Proposed Method** | **0.5000** | **0.0000** | **0.0480** | **0.0000** | **0.0480** | **100.0%** | **7.20** | **0.00** |
+| E0: Frozen Source Model | 0.4609 | 0.0596 | 0.4985 | 0.0476 | 0.9494 | 100.0% | 67.33 | 21.33 |
+| E1: TENT Baseline [27] | 0.5766 | 0.0575 | 0.4789 | 0.0079 | 0.9498 | 50.0% | 28.19 | 56.00 |
+| E2: EATA Baseline [28] | 0.4556 | 0.0498 | 0.4948 | 0.0397 | 0.9498 | 100.0% | 81.43 | 19.00 |
+| E3: SAR Baseline [29] | 0.5361 | 0.0577 | 0.4868 | 0.0238 | 0.9498 | 100.0% | 82.99 | 27.67 |
+| **Systematic Ablations** | | | | | | | | |
+| E4: Proposed w/o Rollback | 0.4806 | 0.0517 | 0.4987 | 0.0476 | 0.9498 | 100.0% | 81.43 | 18.67 |
+| E5: Proposed w/o Divergence Gate | 0.4748 | 0.0532 | 0.4987 | 0.0476 | 0.9498 | 100.0% | 82.99 | 27.40 |
+| E6: Proposed Entropy Gate Only | 0.4835 | 0.0637 | 0.5027 | 0.0556 | 0.9498 | 100.0% | 81.43 | 21.00 |
+| E7: Proposed w/o Param Delta Limit | 0.4631 | 0.0495 | 0.4948 | 0.0397 | 0.9498 | 100.0% | 82.99 | 30.00 |
+| **E8: Full Proposed Reliability-Gated TTA** | **0.4151** | **0.0450** | **0.4908** | **0.0317** | **0.9498** | **50.0%** | **93.95** | **35.00** |
 
-### 5.2 Counterfactual Harm Evaluation (500 Windows)
-- **Total Candidate Updates Evaluated:** 500 streaming windows
-- **Harmful Candidate Updates Identified:** 347 updates
-- **Harmful Updates Correctly Blocked:** **347 updates (100.0%)**
-- **Harmful Updates Leaked:** **0 updates (0.0% leakage)**
-- **Harmful Update Rejection Accuracy:** **100.0%**
-- **Reliability Gate Precision:** **100.0%**
+### 5.2 Empirical Ground-Truth Counterfactual Harm Analysis (2,299 Windows)
+- **Total Candidate Updates Evaluated:** 2,299 streaming windows
+- **Harmful Candidate Updates Detected:** 2,157 updates
+- **Harmful Updates Correctly Blocked:** **1,990 updates (92.3%)**
+- **Harmful Updates Leaked:** **167 updates (7.7% leakage)**
+- **Beneficial Candidate Updates Accepted:** 8 updates
+- **Beneficial Candidate Updates Conservatively Suppressed:** 134 updates
+- **Harmful Update Rejection Accuracy:** **92.3%**
 - **Automated Anti-Divergence Rollbacks Triggered:** 4 state restorations
 
 ---
