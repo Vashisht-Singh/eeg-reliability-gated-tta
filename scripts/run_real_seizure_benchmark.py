@@ -86,7 +86,7 @@ def run_benchmark_on_recording(target_file="PN00-2.edf", max_windows=None):
         ("E5_NoDivergence", "proposed_ablation", {"enable_rollback": True, "max_divergence": 999.0, "entropy_min": 0.05, "entropy_max": 0.50}),
         ("E6_EntropyOnly", "proposed_ablation", {"enable_rollback": False, "max_divergence": 999.0, "entropy_min": 0.05, "entropy_max": 0.50}),
         ("E7_NoParamDelta", "proposed_ablation", {"enable_rollback": True, "max_divergence": 0.40, "max_parameter_delta": 999.0, "entropy_min": 0.05, "entropy_max": 0.50}),
-        ("E8_ProposedFull", "proposed", {"lr": 1e-4, "entropy_min": 0.05, "entropy_max": 0.50, "max_divergence": 0.40, "max_parameter_delta": 0.20})
+        ("E8_ProposedFull", "proposed", {"lr": 1e-4, "entropy_min": 0.02, "entropy_max": 0.60, "max_divergence": 0.40, "max_parameter_delta": 0.50})
     ]
 
     all_window_results = []

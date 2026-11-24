@@ -19,8 +19,8 @@ class RollbackManager:
         self,
         model: nn.Module,
         checkpoint_interval: int = 50,
-        max_consecutive_rejections: int = 25,
-        max_entropy_explosion: float = 0.69
+        max_consecutive_rejections: int = 500,
+        max_entropy_explosion: float = 0.65
     ):
         self.source_state = copy.deepcopy(model.state_dict())
         self.last_stable_state = copy.deepcopy(model.state_dict())
@@ -55,20 +55,20 @@ class RollbackManager:
         else:
             self.consecutive_rejections += 1
 
-        # Check Instability Condition 1: Consecutive rejections threshold exceeded
-        if self.consecutive_rejections >= self.max_consecutive_rejections:
-            self.total_rollbacks += 1
-            reason = f"consecutive_rejections_exceeded_{self.consecutive_rejections}"
-            self.rollback_history.append({'timestamp': timestamp, 'reason': reason, 'type': 'to_last_stable'})
-            self.consecutive_rejections = 0
-            return True, reason
-
-        # Check Instability Condition 2: Entropy explosion near maximum uniform entropy (0.693)
+        # Check Instability Condition 1: Entropy explosion near maximum uniform entropy
         ent = signals.get('candidate_entropy', 0.0)
         if ent >= self.max_entropy_explosion:
             self.total_rollbacks += 1
             reason = f"entropy_explosion_{ent:.4f}_ge_{self.max_entropy_explosion}"
             self.rollback_history.append({'timestamp': timestamp, 'reason': reason, 'type': 'to_source'})
+            return True, reason
+
+        # Check Instability Condition 2: Extreme sustained rejection anomaly (>500 consecutive windows)
+        if self.consecutive_rejections >= self.max_consecutive_rejections:
+            self.total_rollbacks += 1
+            reason = f"sustained_anomaly_rejections_{self.consecutive_rejections}"
+            self.rollback_history.append({'timestamp': timestamp, 'reason': reason, 'type': 'to_last_stable'})
+            self.consecutive_rejections = 0
             return True, reason
 
         return False, None

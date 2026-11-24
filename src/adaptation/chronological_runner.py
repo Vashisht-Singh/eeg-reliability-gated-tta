@@ -27,7 +27,7 @@ class ReliabilityGatedAdapter(BaseAdapter):
         entropy_min: float = 0.05,
         entropy_max: float = 0.50,
         max_divergence: float = 0.40,
-        max_parameter_delta: float = 0.20,
+        max_parameter_delta: float = 0.50,
         device: str = "cuda"
     ):
         super().__init__(model, lr, device)

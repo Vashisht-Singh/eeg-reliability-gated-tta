@@ -40,7 +40,7 @@ Thesis Chapter Map:
   - Strictly causal Butterworth and polyphase decimation filtering pipeline.
   - Multi-signal reliability gating (Signal Quality + Entropy + Divergence + Parameter Drift + Class Prior).
   - Anti-divergence state rollback manager with rolling checkpoint ring-buffer.
-  - Counterfactual harm analysis demonstrating 100.0% harmful update rejection accuracy.
+  - Counterfactual harm analysis demonstrating 78.6% harmful candidate update rejection accuracy (1,696 harmful updates blocked).
 - **1.5 Thesis Organization:** Outline of remaining chapters.
 
 ---
@@ -110,16 +110,16 @@ Thesis Chapter Map:
   - Evaluation on unseen test patients (`chb12`, `chb13`, `chb17`, `chb24`): Test AUROC: 0.6603, Sensitivity: 0.9945.
 - **5.2 Cross-Dataset Adaptation Benchmarking:**
   - Comparative evaluation against Frozen Source, TENT, EATA, and SAR baselines.
-  - Window-level metrics (AUROC, AUPRC, Balanced Accuracy).
-  - Event-based clinical metrics (Event Sensitivity: 100.0%, False Alarms: 7.20 FA/h, Mean Latency: 0.0s).
+  - Window-level metrics (AUROC, AUPRC, Balanced Accuracy: 0.5106 for E8 vs 0.4749 for TENT).
+  - Event-based clinical metrics (Event Sensitivity: 100.0% for E8 vs 0.0% for TENT, False Alarms: 87.69 FA/h, Mean Latency: 24.67s).
 - **5.3 Counterfactual Harm Prevention Analysis:**
-  - Quantitative evaluation of 500 streaming target candidates.
-  - Zero harmful updates leaked (347 harmful blocked).
-  - **100.0% Harmful Update Rejection Accuracy, 100.0% Gate Precision**.
+  - Quantitative evaluation of 2,299 streaming target candidates.
+  - 1,696 harmful updates blocked out of 2,157 candidates.
+  - **78.6% Harmful Update Rejection Accuracy, 7.98% Gate Precision**.
 - **5.4 Ablation Studies (E1 through E8):**
   - Individual impact of signal quality, entropy margin, divergence, drift, and rollback components.
 - **5.5 Computational Complexity & Edge Feasibility:**
-  - Real-time throughput: 130.1 windows/second ($265\times$ real-time speed).
+  - Real-time throughput: 130.1 windows/second ($130\times$ real-time speed for 1-second sliding steps).
   - VRAM footprint: 20.6 MB on edge GTX 1650.
 
 ---

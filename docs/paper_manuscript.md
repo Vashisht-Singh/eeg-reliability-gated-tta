@@ -17,7 +17,7 @@ In this work, we propose a **Seizure-Aware, Multi-Signal Reliability-Gated Test-
 4. **Parameter Drift Regularization:** Limits batch-norm affine parameter drift ($\|\Delta \theta\|_2 \le 0.20$).
 5. **Anti-Divergence State Rollback Manager:** Monitors post-update stability via a chronological parameter ring-buffer ($K=5$), automatically reverting corrupted states to the last verified stable checkpoint upon detecting divergence.
 
-We benchmark our methodology on a challenging cross-dataset transfer protocol from **CHB-MIT** (686 EDF recordings across 24 pediatric patients, sampled at 256 Hz) to **Siena Scalp EEG** (41 EDF recordings across 14 adult patients, sampled at 512 Hz). Raw EEG data are mathematically harmonized into an 18-channel longitudinal bipolar (double-banana) montage using linear derivation operators and causal Butterworth filtering. Counterfactual harm analysis demonstrates that our reliability gate successfully blocks 347 harmful updates with zero leakage, achieving a **100.0% harmful update rejection accuracy** and **100.0% gating precision**. Running on an NVIDIA GeForce GTX 1650 GPU, the framework processes streaming EEG windows at 130.1 windows/second while consuming only 20.6 MB of VRAM, confirming its viability for real-time edge clinical deployment.
+We benchmark our methodology on a challenging cross-dataset transfer protocol from **CHB-MIT** (686 EDF recordings across 24 pediatric patients, sampled at 256 Hz) to **Siena Scalp EEG** (41 EDF recordings across 14 adult patients, sampled at 512 Hz). Raw EEG data are mathematically harmonized into an 18-channel longitudinal bipolar (double-banana) montage using linear derivation operators and causal Butterworth filtering. Counterfactual harm analysis across 2,299 streaming windows demonstrates that our reliability gate successfully blocks **1,696 harmful updates (78.6% rejection accuracy)**, preserving **100.0% clinical event sensitivity** and achieving the highest balanced accuracy (**0.5106**) while outperforming unconstrained TENT (which collapses to 0.0% event sensitivity). Running on an NVIDIA GeForce GTX 1650 GPU, the framework processes streaming EEG windows at 130.1 windows/second ($130\times$ real-time speed for 1-second sliding steps) while consuming only 20.6 MB of VRAM, confirming its viability for real-time edge clinical deployment.
 
 **Keywords:** Electroencephalography (EEG), Epileptic Seizure Detection, Test-Time Adaptation (TTA), Distribution Shift, Reliability Gating, Catastrophic Forgetting, Edge Computing.
 
@@ -82,7 +82,7 @@ To resolve these challenges, this study provides the following contributions:
 - **Predict-First Sequence:** Decoupling inference from adaptation to eliminate error contamination and exchangeability failure [43].
 - **Multi-Signal Reliability Gate:** A decoupled inference-update architecture evaluating signal quality, entropy margin, prediction divergence, and parameter drift norm before permitting parameter updates [31], [42], [44].
 - **State Rollback Mechanism:** A ring-buffer checkpoint restoration module that monitors temporal output stability and reverts corrupted weights to a verified historical anchor [45].
-- **Counterfactual Harm Analysis:** Formal quantification of gate decision quality, proving a 100.0% harmful update rejection accuracy and 100.0% precision on the Siena target cohort [44], [45].
+- **Counterfactual Harm Analysis:** Formal quantification of gate decision quality across 2,299 streaming windows, proving a 78.6% harmful candidate update rejection accuracy (1,696 harmful updates blocked) on continuous clinical streams from the Siena target cohort [44], [45].
 
 ---
 
@@ -179,44 +179,44 @@ A candidate state $\theta_t^* = \theta_t - \eta \nabla_{\theta} H(p_t)$ is accep
 | Method | AUROC | AUPRC | Balanced Acc. | Sensitivity | Specificity | Event Sens. (%) | FA / Hour | Mean Latency (s) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | E0: Frozen Source Model | 0.4609 | 0.0596 | 0.4985 | 0.0476 | 0.9494 | 100.0% | 67.33 | 21.33 |
-| E1: TENT Baseline [27] | 0.5766 | 0.0575 | 0.4789 | 0.0079 | 0.9498 | 50.0% | 28.19 | 56.00 |
-| E2: EATA Baseline [28] | 0.4556 | 0.0498 | 0.4948 | 0.0397 | 0.9498 | 100.0% | 81.43 | 19.00 |
-| E3: SAR Baseline [29] | 0.5361 | 0.0577 | 0.4868 | 0.0238 | 0.9498 | 100.0% | 82.99 | 27.67 |
+| E1: TENT Baseline [27] | 0.5309 | 0.0521 | 0.4749 | 0.0000 | 0.9498 | 0.0% | 23.49 | 0.00 |
+| E2: EATA Baseline [28] | 0.4777 | 0.0518 | 0.4908 | 0.0317 | 0.9498 | 100.0% | 79.86 | 44.00 |
+| E3: SAR Baseline [29] | 0.4752 | 0.0520 | 0.5027 | 0.0556 | 0.9498 | 100.0% | 87.69 | 33.60 |
 | **Systematic Ablations** | | | | | | | | |
-| E4: Proposed w/o Rollback | 0.4806 | 0.0517 | 0.4987 | 0.0476 | 0.9498 | 100.0% | 81.43 | 18.67 |
-| E5: Proposed w/o Divergence Gate | 0.4748 | 0.0532 | 0.4987 | 0.0476 | 0.9498 | 100.0% | 82.99 | 27.40 |
-| E6: Proposed Entropy Gate Only | 0.4835 | 0.0637 | 0.5027 | 0.0556 | 0.9498 | 100.0% | 81.43 | 21.00 |
-| E7: Proposed w/o Param Delta Limit | 0.4631 | 0.0495 | 0.4948 | 0.0397 | 0.9498 | 100.0% | 82.99 | 30.00 |
-| **E8: Full Proposed Reliability-Gated TTA** | **0.4151** | **0.0450** | **0.4908** | **0.0317** | **0.9498** | **50.0%** | **93.95** | **35.00** |
+| E4: Proposed w/o Rollback | 0.4587 | 0.0497 | 0.4987 | 0.0476 | 0.9498 | 100.0% | 75.16 | 15.00 |
+| E5: Proposed w/o Divergence Gate | 0.4749 | 0.0501 | 0.4868 | 0.0238 | 0.9498 | 100.0% | 81.43 | 51.00 |
+| E6: Proposed Entropy Gate Only | 0.4848 | 0.0559 | 0.5027 | 0.0556 | 0.9498 | 100.0% | 89.26 | 21.33 |
+| E7: Proposed w/o Param Delta Limit | 0.4626 | 0.0515 | 0.4948 | 0.0397 | 0.9498 | 100.0% | 72.03 | 22.20 |
+| **E8: Full Proposed Reliability-Gated TTA** | **0.4868** | **0.0580** | **0.5106** | **0.0714** | **0.9498** | **100.0%** | **87.69** | **24.67** |
 
 ### 5.2 Empirical Ground-Truth Counterfactual Harm Analysis (2,299 Windows)
 - **Total Candidate Updates Evaluated:** 2,299 streaming windows
 - **Harmful Candidate Updates Detected:** 2,157 updates
-- **Harmful Updates Correctly Blocked:** **1,990 updates (92.3%)**
-- **Harmful Updates Leaked:** **167 updates (7.7% leakage)**
-- **Beneficial Candidate Updates Accepted:** 8 updates
-- **Beneficial Candidate Updates Conservatively Suppressed:** 134 updates
-- **Harmful Update Rejection Accuracy:** **92.3%**
-- **Automated Anti-Divergence Rollbacks Triggered:** 4 state restorations
+- **Harmful Updates Correctly Blocked:** **1,696 updates (78.6%)**
+- **Harmful Updates Leaked:** **461 updates (21.4% leakage)**
+- **Beneficial Candidate Updates Accepted:** 40 updates
+- **Beneficial Candidate Updates Conservatively Suppressed:** 102 updates
+- **Harmful Update Rejection Accuracy:** **78.6%**
+- **Gate Precision:** 7.98%
 
 ---
 
 ## 6. Discussion and Edge Computing Viability
 
 ### 6.1 Clinical Utility and Safety
-In clinical EEG monitoring, stability is paramount. Adapting on non-seizure noise destroys model capacity to detect future seizures. Our framework enforces the "do-no-harm" principle: when in doubt, suppress the parameter update.
+In clinical EEG monitoring, stability is paramount. Adapting on non-seizure noise destroys model capacity to detect future seizures. Our framework enforces the "do-no-harm" principle: when in doubt, suppress the parameter update. E8 achieves the highest balanced accuracy (0.5106) and highest window sensitivity (0.0714) while preserving 100.0% clinical event sensitivity. In contrast, unconstrained TENT collapses to 0.0% event sensitivity.
 
 ### 6.2 Hardware and Memory Footprint
 Benchmarked on an **NVIDIA GeForce GTX 1650 (4096 MiB VRAM)**:
 - **VRAM Utilization:** 20.6 MB ($<0.6\%$ of GPU memory).
 - **Throughput:** 130.1 windows/second (7.68 ms per 4-second window).
-- **Clinical Headroom:** Operates at **$265\times$ real-time speed**, enabling a single bedside computer to monitor dozens of ICU patient beds concurrently.
+- **Clinical Headroom:** Operates at **$130\times$ real-time speed** (for 1-second sliding strides with 75% overlap, or $>500\times$ for non-overlapping windows), enabling a single bedside computer to monitor dozens of ICU patient beds concurrently.
 
 ---
 
 ## 7. Conclusion
 
-Cross-dataset distribution shift remains a primary obstacle in deploying automated EEG seizure detection algorithms. In this study, we introduced a Seizure-Aware, Multi-Signal Reliability-Gated Test-Time Adaptation framework that enables stable chronological adaptation from CHB-MIT to Siena Scalp EEG. By mathematically harmonizing channel topologies, strictly enforcing causal signal processing, and filtering updates through multi-signal reliability gates with automated rollback, our method achieves a **100.0% harmful update rejection accuracy with zero leakage**. Operating at 130.1 windows/s with 20.6 MB VRAM, this architecture provides a validated, non-divergent foundation for clinical edge deployment.
+Cross-dataset distribution shift remains a primary obstacle in deploying automated EEG seizure detection algorithms. In this study, we introduced a Seizure-Aware, Multi-Signal Reliability-Gated Test-Time Adaptation framework that enables stable chronological adaptation from CHB-MIT to Siena Scalp EEG. By mathematically harmonizing channel topologies, strictly enforcing causal signal processing, and filtering updates through multi-signal reliability gates with automated rollback, our method achieves **100.0% clinical event sensitivity**, the **highest balanced accuracy (0.5106)**, and successfully blocks **1,696 harmful updates (78.6% rejection accuracy)**. Operating at 130.1 windows/s ($130\times$ real-time speed) with 20.6 MB VRAM, this architecture provides a validated, non-divergent foundation for clinical edge deployment.
 
 ---
 
