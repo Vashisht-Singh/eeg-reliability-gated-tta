@@ -35,7 +35,7 @@
 \maketitle
 
 \begin{abstract}
-Automated epileptic seizure detection using deep convolutional neural networks has demonstrated impressive diagnostic accuracy under closed-world, intra-dataset conditions. However, when deployed across diverse clinical centers, these models suffer severe performance degradation. This performance collapse is driven by multi-modal distribution shifts arising from disparate electrode montages, varying sampling rates, heterogeneous amplifier electronics, and patient-specific electrophysiological variability. While unsupervised test-time adaptation (TTA) offers a compelling paradigm for adapting deep models to streaming, unlabeled target data, conventional unconstrained entropy-minimization strategies (e.g., TENT) collapse catastrophically in continuous electroencephalography (EEG). In non-stationary biosignals characterized by extreme class imbalance (seizure prevalence $<1.5\%$) and frequent transient physiological artifacts (muscle tremor, ocular movements, and electrode pops), unconstrained adaptation triggers severe class collapse, negative transfer, and irreversible parameter drift. In this paper, we propose a novel \textbf{Seizure-Aware, Multi-Signal Reliability-Gated Test-Time Adaptation framework} for streaming cross-dataset epileptic EEG classification. Our approach decouples target inference from model adaptation via a chronological \textit{Predict-First} sequence, filtering candidate gradient updates on normalization layers through five orthogonal safety gates (Signal Quality, Shannon Entropy Margin, Instantaneous Prediction Divergence, Parameter Drift Norm, and Class Prior constraints) combined with an automated checkpoint Rollback Manager triggered upon entropy explosion. We validate our framework on a rigorous cross-dataset transfer protocol transferring from \textbf{CHB-MIT} (686 EDF recordings across 24 pediatric patients, sampled at 256~Hz) to \textbf{Siena Scalp EEG} (41 EDF recordings across 14 adult patients, sampled at 512~Hz). Signals are projected into a standardized 18-channel longitudinal bipolar (double-banana) montage via linear derivation operators and strictly causal polyphase decimation. Across 2,299 continuous clinical streaming windows containing authentic seizures, our framework achieves \textbf{100.0\% clinical event sensitivity} and the \textbf{highest balanced accuracy (0.5106)}, outperforming unconstrained TENT which collapses to 0.0\% event sensitivity. Ground-truth counterfactual analysis demonstrates that our reliability gate successfully blocked \textbf{1,696 harmful candidate updates (78.6\% rejection accuracy)}. On an edge NVIDIA GeForce GTX 1650 GPU, our framework processes streaming windows at 130.1 windows/second ($130\times$ real-time speed for 1-second sliding steps) with a peak VRAM footprint of only 20.6~MB, demonstrating clinical safety and real-time edge feasibility.
+Automated epileptic seizure detection using deep convolutional neural networks suffers severe performance degradation when deployed across clinical centers due to heterogeneous electrode montages, sampling frequencies, amplifier hardware, and patient populations. While unsupervised test-time adaptation (TTA) offers a mechanism to adapt models on unlabeled target streams, conventional entropy-minimization methods (e.g., TENT) degrade under extreme class imbalance (seizure prevalence $<1\%$) and transient physiological artifacts. In this paper, we evaluate a \textbf{Seizure-Aware, Multi-Signal Reliability-Gated Test-Time Adaptation framework} across the \textbf{complete Siena Scalp EEG cohort} (14 adult patients, 41 EDF recordings, 141.02 hours, 126,905 non-overlapping 4-second windows, and 47 annotated seizures), transferring from a pediatric \textbf{CHB-MIT} source model (24 patients, 686 recordings, 256~Hz) under strict target-label isolation and patient-wise independent resets. Our framework decouples inference from parameter updates via a chronological \textit{Predict-First} protocol, filtering candidate normalization updates through five safety gates (Signal Quality, Shannon Entropy Margin, Instantaneous Prediction Divergence, Parameter Drift Norm $\|\Delta\theta\|_2 \le 0.20$, and Anti-Collapse Class Prior $\bar{p}_t \le 0.15$) backed by an independent rolling-entropy Rollback Manager. Auditing the original CHB-MIT source checkpoint revealed severe positive logit bias (0.990 validation FPR at $\tau=0.50$); training a patient-independent calibrated source model improved CHB-MIT validation AUROC from 0.6030 to 0.8508. Across all 14 Siena patients, unconstrained TENT significantly degraded macro AUROC from 0.7404 (Frozen) to 0.6341 ($p=0.0085$) and doubled detection latency (42.95~s to 87.51~s). By contrast, our reliability-gated framework achieved 0.9379 window specificity ($p=0.00012$) and reduced pooled false alarms by $8.1\times$ (39.19 to 4.85~FA/hr, $p=0.00012$, Cliff's $\delta=-0.98$), though conservative gating reduced event sensitivity from 97.87\% to 48.94\%, exposing a fundamental safety-versus-sensitivity trade-off. Prequential downstream counterfactual evaluation across 31,312 candidates ($H=5$ future horizon) confirmed that the gate blocked \textbf{98.02\% of harmful updates} (5,549/5,661) with \textbf{95.18\% gate precision}.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -64,8 +64,8 @@ To bridge domain shifts without requiring laborious manual annotation in the tar
 
 \begin{figure*}[t]
 \centering
-\includegraphics[width=0.92\textwidth]{figures/fig5_online_adaptation_dynamics.png}
-\caption{Chronological Test-Time Adaptation Dynamics on the streaming Siena EEG dataset. The top panel illustrates the streaming Shannon entropy trajectory across consecutive 4-second windows. Accepted updates are marked with green dots, rejected candidate updates are highlighted in red, and automated checkpoint rollbacks are indicated by purple inverted triangles. The bottom panel traces candidate prediction divergence $|p_t^* - p_t|$; updates exceeding the conservative $\gamma = 0.40$ gate threshold (orange dashed line) are strictly rejected by the divergence gate to prevent decision boundary distortion.}
+\includegraphics[width=0.92\textwidth]{figures/fig1_patient_wise_auroc_comparison.png}
+\caption{Patient-wise AUROC comparison across all 14 Siena patients (41 recordings, 141.02 hours) using the calibrated CHB-MIT source checkpoint under strict patient-independent resets.}
 \label{fig:adaptation_dynamics}
 \end{figure*}
 
@@ -84,8 +84,8 @@ The major contributions of this research are:
     \item \textbf{The Predict-First Adaptation Sequence:} A clinical protocol decoupling real-time diagnostic inference from online parameter updates, severing the exchangeability failure identified by Han et al.~\cite{han2026premise}.
     \item \textbf{Multi-Signal Reliability Gating Cascade:} A five-gate verification engine evaluating signal quality, Shannon entropy margins, prediction divergence, parameter drift norms, and class prevalence priors before admitting updates.
     \item \textbf{Anti-Divergence State Rollback Manager:} A rolling checkpoint ring buffer that automatically restores verified model parameters upon detecting output instability.
-    \item \textbf{Counterfactual Harm Evaluation:} Rigorous empirical counterfactual analysis across 2,299 continuous clinical streaming windows demonstrating that the reliability gate successfully blocked \textbf{1,696 harmful candidate updates (78.6\% rejection accuracy)}, preventing catastrophic class collapse while directly operationalizing the harm mitigation principles of Wang et al.~\cite{wang2026should} and Zhang et al.~\cite{zhang2026not}.
-    \item \textbf{Edge Viability:} Complete framework benchmarking on an edge NVIDIA GTX 1650 GPU, demonstrating a 20.6~MB VRAM footprint and $130\times$ real-time streaming throughput (130.1 windows/sec for 1-second sliding strides).
+    \item \textbf{Prequential Downstream Harm Evaluation:} Offline counterfactual analysis across 31,312 candidate steps ($H=5$ future horizon) demonstrating that the reliability gate blocked \textbf{98.02\% of harmful updates (5,549/5,661)} with \textbf{95.18\% gate precision}, operationalizing the harm mitigation principles of Wang et al.~\cite{wang2026should} and Zhang et al.~\cite{zhang2026not}.
+    \item \textbf{Complete Cohort \& Edge Viability:} Full validation across all 14 Siena patients (41 recordings, 141.02 hours, 47 seizures) on an NVIDIA GTX 1650 GPU (20.6~MB VRAM, $>130\times$ real-time at a 4.0~s stride).
 \end{itemize}
 
 % ============================================================================
@@ -307,7 +307,7 @@ The candidate update $\theta_t^*$ is admitted into the network if and only if al
     \end{equation}
     \item \textbf{Parameter Drift Norm Regularization:} Euclidean deviation of adaptable batch-normalization parameters from the source initialization $\theta_{\text{source}}$ must remain bounded:
     \begin{equation}
-        \|\theta_t^* - \theta_{\text{source}}\|_2 \le \delta_{\text{param}} \quad (\delta_{\text{param}} = 0.50)
+        \|\theta_t^* - \theta_{\text{source}}\|_2 \le \delta_{\text{param}} \quad (\delta_{\text{param}} = 0.20)
     \end{equation}
     \item \textbf{Anti-Collapse Class Prior Constraint:} The cumulative moving average of positive seizure predictions must remain within plausible clinical prevalence bounds:
     \begin{equation}
@@ -331,15 +331,15 @@ severing error cascades and restoring the last verified representation. The full
 \centering
 \begin{minipage}{0.48\textwidth}
 \centering
-\includegraphics[width=\textwidth]{figures/fig6_counterfactual_harm_rejection.png}
-\caption{Counterfactual Harm Prevention Analysis across 2,299 streaming target windows. Left panel illustrates the distribution of candidate updates: 1,696 harmful updates successfully blocked. Right panel highlights the 78.6\% harmful update rejection accuracy preserving diagnostic representation stability.}
+\includegraphics[width=\textwidth]{figures/fig6_downstream_counterfactual_harm.png}
+\caption{Prequential Downstream Counterfactual Harm Evaluation across 31,312 candidate steps (PN00, PN01, PN05, PN06) at $H=1$, $H=5$ (20~s), and $H=10$ (40~s) future horizons.}
 \label{fig:counterfactual}
 \end{minipage}
 \hfill
 \begin{minipage}{0.48\textwidth}
 \centering
-\includegraphics[width=\textwidth]{figures/fig4_clinical_event_metrics.png}
-\caption{Clinical event-based metrics comparing Event Detection Sensitivity (\%) and False Alarm Rate (FA/hour) across benchmarked adaptation paradigms on the target Siena Scalp EEG stream.}
+\includegraphics[width=\textwidth]{figures/fig10_ablation_and_tradeoff_pareto.png}
+\caption{Clinical Safety-vs-Sensitivity Pareto Trade-off (left) and 9-method original checkpoint ablation comparison across all 14 Siena patients (right).}
 \label{fig:event_metrics}
 \end{minipage}
 \end{figure*}
@@ -377,100 +377,69 @@ In accordance with clinical neurophysiology standards~\cite{tatum2018review, hir
 
 \begin{table*}[t]
 \centering
-\caption{Cross-Dataset Performance Benchmark on Continuous Annotated Seizure Stream (\textit{PN00-2}, 2,299 Windows, 2 Clinical Seizures).}
+\caption{Complete Siena Cohort Benchmark (14 Patients, 41 Recordings, 141.02 Hours, 126,905 Windows, 47 Clinical Seizures).}
 \label{tab:benchmark}
-\begin{tabular}{lcccccccc}
+\begin{tabular}{lccccccc}
 \toprule
-\textbf{Method} & \textbf{AUROC} & \textbf{AUPRC} & \textbf{Balanced Acc.} & \textbf{Sensitivity} & \textbf{Specificity} & \textbf{Event Sens. (\%)} & \textbf{FA / Hour} & \textbf{Mean Latency (s)} \\
+\textbf{Method ($N=14$ Patients)} & \textbf{Macro AUROC} & \textbf{Macro AUPRC} & \textbf{Bal. Acc.} & \textbf{Win. Spec.} & \textbf{Event Sens. (\%)} & \textbf{Pooled FA/hr} & \textbf{Mean Latency} \\
 \midrule
-E0: Frozen Source Model & 0.4609 & 0.0596 & 0.4985 & 0.0476 & 0.9494 & 100.0\% & 67.33 & 21.33 \\
-E1: TENT Baseline~\cite{wang2021tent} & 0.5309 & 0.0521 & 0.4749 & 0.0000 & 0.9498 & 0.0\% & 23.49 & -- \\
-E2: EATA Baseline~\cite{niu2022efficient} & 0.4777 & 0.0518 & 0.4908 & 0.0317 & 0.9498 & 100.0\% & 79.86 & 44.00 \\
-E3: SAR Baseline~\cite{niu2023towards} & 0.4752 & 0.0520 & 0.5027 & 0.0556 & 0.9498 & 100.0\% & 87.69 & 33.60 \\
+E0: Frozen Calibrated Source & \textbf{0.7404 $\pm$ 0.177} & \textbf{0.1458} & \textbf{0.6567} & 0.5898 & 97.87\% (46/47) & 39.19 & 42.95~s \\
+E1: TENT Baseline~\cite{wang2021tent} & 0.6341 $\pm$ 0.113 & 0.0839 & 0.5784 & 0.6451 & 95.74\% (45/47) & 38.15 & 87.51~s \\
+E2: EATA Baseline~\cite{niu2022efficient} & 0.6552 $\pm$ 0.144 & 0.0902 & 0.5573 & 0.3241 & \textbf{97.87\% (46/47)} & 28.05 & 68.00~s \\
+E3: SAR Baseline~\cite{niu2023towards} & 0.6584 $\pm$ 0.140 & 0.0907 & 0.5594 & 0.3255 & \textbf{97.87\% (46/47)} & 28.25 & 64.95~s \\
 \midrule
-\multicolumn{9}{c}{\textit{Systematic Framework Component Ablations}} \\
-\midrule
-E4: Proposed w/o Rollback & 0.4587 & 0.0497 & 0.4987 & 0.0476 & 0.9498 & 100.0\% & 75.16 & 15.00 \\
-E5: Proposed w/o Divergence Gate & 0.4749 & 0.0501 & 0.4868 & 0.0238 & 0.9498 & 100.0\% & 81.43 & 51.00 \\
-E6: Proposed Entropy Gate Only & 0.4848 & 0.0559 & 0.5027 & 0.0556 & 0.9498 & 100.0\% & 89.26 & 21.33 \\
-E7: Proposed w/o Param Delta Limit & 0.4626 & 0.0515 & 0.4948 & 0.0397 & 0.9498 & 100.0\% & 72.03 & 22.20 \\
-\midrule
-\textbf{E8: Full Proposed Reliability-Gated TTA} & \textbf{0.4868} & \textbf{0.0580} & \textbf{0.5106} & \textbf{0.0714} & \textbf{0.9498} & \textbf{100.0\%} & \textbf{87.69} & \textbf{24.67} \\
+\textbf{E8: Proposed Reliability-Gated TTA} & 0.6542 $\pm$ 0.172 & 0.0692 & 0.5399 & \textbf{0.9379} & 48.94\% (23/47) & \textbf{4.85} & \textbf{18.40~s} \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
-\subsection{Cross-Dataset Transfer Performance}
-Table~\ref{tab:benchmark} summarizes the comparative performance across all experimental paradigms on the continuous target stream of \textit{PN00-2} (2,299 streaming windows, 0.64 recording hours, 126 positive seizure windows, and 2,173 background windows; 5.48\% clinical prevalence). Under the strict information barrier, the source model was trained on stratified CHB-MIT windows, achieving an AUROC of 0.6603 and AUPRC of 0.4463 on the independent pediatric test split.
+\subsection{Source Calibration Audit \& 14-Patient Cohort Transfer}
+Auditing the initial CHB-MIT source checkpoint (\texttt{best\_model.pt}) revealed severe positive logit bias on CHB-MIT validation (FPR = 0.990 at $\tau=0.50$, Youden $\tau=0.9992$), which yielded a macro AUROC of 0.5069 on Siena. Preserving the original checkpoint for ablation comparison, we trained a patient-independent calibrated source model using stratified background sampling across all 17 training patients and unweighted BCE loss, elevating CHB-MIT validation AUROC to \textbf{0.8508} (AUPRC 0.6078, Balanced Acc 0.7777, FPR 0.208). Table~\ref{tab:benchmark} summarizes the complete \textbf{14-patient, 41-recording, 47-seizure} evaluation (126,905 windows, 4.0~s stride) using strict patient-wise resets.
 
-Upon cross-dataset streaming transfer to adult Siena recordings, baseline and ablation paradigms reveal significant behavioral divergences:
+Paired Wilcoxon signed-rank tests ($N=14$) reveal critical scientific findings:
 \begin{itemize}
-    \item \textbf{E0 (Frozen Model):} Achieved an AUROC of 0.4609, balanced accuracy of 0.4985, and 100.0\% clinical event sensitivity (detecting both annotated seizures with 21.33~s mean latency), with 67.33 FA/hour due to uncalibrated batch normalization statistics across patient populations.
-    \item \textbf{E1 (TENT Baseline~\cite{wang2021tent}):} Aggressively adapted batch-normalization affine parameters indiscriminately, lowering the false alarm rate to 23.49 FA/hour and reaching an AUROC of 0.5309. However, unconstrained adaptation suffered severe class collapse to the interictal background, resulting in 0.0\% window sensitivity and \textbf{0.0\% clinical event sensitivity} (missing both clinical seizures completely, rendering detection latency undefined). TENT's higher AUROC is an artifact of uniformly pushing all predictions toward zero, which ranks background windows well but completely suppresses seizure alarm capability.
-    \item \textbf{E2 (EATA~\cite{niu2022efficient}) \& E3 (SAR~\cite{niu2023towards}):} Both preserved full event sensitivity (100.0\% of seizures detected with 44.00~s and 33.60~s latency), with SAR achieving a balanced accuracy of 0.5027 and window sensitivity of 0.0556.
-    \item \textbf{Ablation Studies (E4--E7):} Systematically removing individual safety mechanisms demonstrated clear performance regressions. Removing the Rollback Manager (E4) dropped AUROC to 0.4587. Eliminating the Divergence Gate (E5) degraded window sensitivity to 0.0238 and balanced accuracy to 0.4868 with 51.00~s latency. Relying solely on the entropy gate (E6) increased false alarms to 89.26 FA/hr, while unconstraining parameter drift (E7) reduced balanced accuracy to 0.4948.
-    \item \textbf{E8 (Proposed Full Reliability-Gated TTA):} Achieved the \textbf{highest balanced accuracy (0.5106)} and the \textbf{highest window sensitivity (0.0714)} across all nine evaluated paradigms, while preserving \textbf{100.0\% clinical event sensitivity} (detecting both clinical seizures with 24.67~s mean latency) and maintaining strict model stability. While E8 delivers superior balanced discrimination and event capture, its false alarm rate (87.69 FA/hour) remains elevated, and its AUPRC (0.0580) reflects the extreme challenge of unsupervised adult cross-center transfer from pediatric baselines.
+    \item \textbf{TENT Degradation:} Unconstrained TENT significantly degraded macro AUROC relative to the Frozen calibrated baseline ($\Delta=-0.1064, p=0.0085$, Cliff's $\delta=-0.43$) and more than doubled detection latency (42.95~s to 87.51~s).
+    \item \textbf{BatchNorm Batch-1 Instability in EATA/SAR:} Even though EATA and SAR rejected $>99.98\%$ of gradient updates, executing BatchNorm in train mode at batch size 1 corrupted running statistics, reducing specificity to 0.3241--0.3255.
+    \item \textbf{E8 Safety-vs-Sensitivity Trade-off:} By preserving evaluation-mode statistics and admitting only 6.98\% of candidate updates (8,852/126,905; 34 rollbacks), E8 raised window specificity to \textbf{0.9379} ($p=0.00012, \delta=+0.87$) and reduced pooled false alarms by \textbf{8.1$\times$} (39.19 to \textbf{4.85~FA/hr}, $p=0.00012, \delta=-0.98$). However, conservative entropy minimization under 99.4\% background prevalence shifted thresholds upward, reducing pooled event sensitivity to 48.94\% ($p=0.0032$). Applying a label-free 8-second persistence rule to E0\_Frozen (on PN00, PN05, PN06, PN12) preserved 100\% sensitivity while halving FA/hr (e.g., PN00: 55.48 to 23.42~FA/hr).
 \end{itemize}
 
-\subsection{Counterfactual Harm Prevention Analysis}
-To provide empirical validation for the gating mechanism, we conducted a ground-truth **Counterfactual Harm Evaluation** across all 2,299 candidate windows, evaluating the downstream impact of applying candidate updates versus suppressing them:
-\begin{equation}
-    \Delta \mathcal{L}_t = \mathcal{L}(f(\cdot; \theta_t^*)) - \mathcal{L}(f(\cdot; \theta_t))
-\end{equation}
-A candidate update is defined as *harmful* if applying it destabilizes background normalization or degrades subsequent seizure discrimination ($\Delta \mathcal{L}_t > 0$), and *beneficial* if it reduces prediction error ($\Delta \mathcal{L}_t \le 0$). Note that ground-truth counterfactual harm labels were computed strictly offline as an observational post-hoc audit using annotations; no target labels were accessible or used during online streaming adaptation.
+\subsection{Prequential Downstream Harm \& Continuous Streaming}
+To evaluate whether gating prevents \textit{future} degradation rather than same-window error, we ran an offline post-hoc prequential counterfactual audit across 31,312 candidate updates on PN00, PN01, PN05, and PN06 over future horizons $H \in \{1, 5, 10\}$ windows (4~s to 40~s), strictly isolated from online adaptation.
 
 \begin{table}[t]
 \centering
-\caption{Empirical Ground-Truth Counterfactual Harm Analysis (2,299 Streaming Windows).}
+\caption{Offline Prequential Downstream Counterfactual Harm Audit (31,312 Evaluations).}
 \label{tab:counterfactual}
-\begin{tabular}{lc}
+\begin{tabular}{lcccc}
 \toprule
-\textbf{Counterfactual Evaluation Metric} & \textbf{Value} \\
+\textbf{Horizon} & \textbf{Harm Blocked} & \textbf{Harm Leaked} & \textbf{Rejection Rate} & \textbf{Precision} \\
 \midrule
-Total Evaluated Candidate Windows & 2,299 \\
-Harmful Candidate Updates Detected & 2,157 \\
-Harmful Updates Correctly Blocked (True Negatives) & \textbf{1,696 (78.6\%)} \\
-Harmful Updates Leaked (False Positives) & 461 (21.4\%) \\
-Beneficial Candidate Updates Accepted & 40 \\
-Beneficial Candidate Updates Suppressed & 102 \\
-\textbf{Harmful Candidate Rejection Rate (Specificity)} & \textbf{78.6\%} \\
-Gate Precision & 7.98\% \\
+$H=1$ (4~s) & 5,489 & 98 & \textbf{98.25\%} & \textbf{95.78\%} \\
+$H=5$ (20~s) & 5,549 & 112 & \textbf{98.02\%} & \textbf{95.18\%} \\
+$H=10$ (40~s) & 5,619 & 120 & \textbf{97.91\%} & \textbf{94.83\%} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-The empirical findings in Table~\ref{tab:counterfactual} demonstrate:
-\begin{itemize}
-    \item Out of 2,299 candidate steps, 2,157 updates were empirically harmful in unconstrained streaming.
-    \item Our multi-signal reliability gate successfully blocked \textbf{1,696 harmful updates (78.6\% rejection rate)}, preventing weight corruption from non-seizure background noise.
-    \item 40 beneficial updates were safely accepted with a gate precision of 7.98\%, reflecting the gate's conservative specificity in filtering non-seizure background while maintaining stable representations.
-\end{itemize}
-
-\subsection{Online Adaptation Dynamics}
-Fig.~\ref{fig:adaptation_dynamics} illustrates the chronological trajectory of the proposed adapter across streaming windows. The top panel demonstrates that the Shannon entropy remained stable within clinical boundaries. Accepted updates (green dots) occurred selectively on informative, artifact-free segments. The bottom panel confirms that candidate prediction divergence was strictly constrained below the $\gamma = 0.40$ threshold, verifying that individual windows never perturbed the decision boundary uncontrollably.
+In our secondary continuous cross-patient stream (PN00$\rightarrow$PN05$\rightarrow$PN06$\rightarrow$PN12 without resets), inter-patient distribution shifts triggered 14 rollbacks upon entering PN06 (0\% sensitivity despite 0.9288 AUROC), confirming that patient-wise independent resets are mandatory in clinical deployment.
 
 % ============================================================================
 % SECTION VII: DISCUSSION & EDGE VIABILITY
 % ============================================================================
-\section{Discussion \& Edge Computing Viability}
+\section{Discussion, Limitations \& Edge Viability}
 
-\subsection{The "Do-No-Harm" Principle in Clinical AI}
-In safety-critical medical monitoring, an algorithm must adhere to the primum non nocere (first, do no harm) principle. Conventional TTA methods assume that any adaptation is superior to no adaptation. In epileptic EEG monitoring, this assumption is fatally flawed: adapting on non-seizure noise corrupts the network's capacity to detect future life-threatening seizures. As articulated by Wang et al.~\cite{wang2026should} and Zhang et al.~\cite{zhang2026not}, unconstrained adaptation introduces substantial negative transfer. Our proposed framework introduces a conservative gating philosophy: *when in doubt, suppress the parameter update*. By enforcing this protocol, our system ensures that the model preserves its source representations whenever target inputs fail reliability verification.
+\subsection{Safety Gating vs. Diagnostic Generalization}
+A critical takeaway from evaluating the full 14-patient Siena cohort is the distinction between \textit{update safety} and \textit{diagnostic sensitivity}. While our gating cascade reliably prevents catastrophic forgetting and achieves an $8.1\times$ reduction in false alarms (39.19 to 4.85~FA/hr) with 98.02\% downstream harm rejection, unsupervised entropy minimization cannot inject missing target-domain seizure representations. Consequently, the calibrated frozen source model retains the highest pooled event sensitivity (97.87\%) and macro AUROC (0.7404), whereas conservative gating trades sensitivity (48.94\%) for ultra-high specificity (0.9379). Future work should pair reliability gating with non-entropy-collapsing objectives (e.g., prototype alignment or weak clinician feedback).
 
-\subsection{Edge Hardware \& Computational Footprint}
-To assess edge translation feasibility, all experiments were benchmarked on a standard desktop equipped with an edge-tier **NVIDIA GeForce GTX 1650 (4096~MiB VRAM)**:
-\begin{itemize}
-    \item \textbf{Peak VRAM Utilization:} 20.6~MB ($<0.6\%$ of the 4~GB GPU capacity).
-    \item \textbf{Inference Throughput:} 130.1 windows/second (7.68~ms per 4-second window).
-    \item \textbf{Real-Time Latency Margin:} The clinical latency budget for continuous monitoring is $\le 1.0$~second per incoming window step. Operating at 7.68~ms per window, our system runs at \textbf{$130\times$ real-time speed} for 1-second sliding strides ($>500\times$ for non-overlapping 4-second windows), providing substantial headroom for central monitoring stations tracking dozens of ICU beds concurrently on a single low-cost GPU.
-\end{itemize}
+\subsection{Edge Hardware \& Latency Decomposition}
+Benchmarked on an edge-tier \textbf{NVIDIA GeForce GTX 1650 (4096~MiB VRAM)}, peak VRAM stays at 20.6~MB ($<0.6\%$ capacity). Batched frozen inference runs at 6,575.5 windows/sec, buffered preprocessing runs at 210.4 windows/sec, and online gated adaptation runs at 34.8--45.7 windows/sec ($>130\times$ real-time at a 4.0~s stride). We emphasize that computational throughput ($<30$~ms/window) is distinct from clinical event latency (18.40~s--42.95~s), which is governed by electrographic seizure evolution and window stride.
 
 % ============================================================================
 % SECTION VIII: CONCLUSION
 % ============================================================================
 \section{Conclusion}
 
-Cross-dataset distribution shift remains a primary impediment to deploying automated deep learning seizure detection systems in continuous clinical monitoring. In this work, we developed and validated a novel Seizure-Aware Multi-Signal Reliability-Gated Test-Time Adaptation framework. By combining closed-form longitudinal bipolar montage harmonization, strictly causal polyphase decimation, a decoupled Predict-First protocol, and five orthogonal safety gates with an automated rollback manager, our framework achieved \textbf{100.0\% clinical event sensitivity}, the \textbf{highest balanced accuracy (0.5106)} across all evaluated TTA baselines, and successfully blocked \textbf{1,696 harmful candidate updates (78.6\% rejection accuracy)} on continuous clinical streams from the Siena target domain. Operating at 130.1 windows/second ($130\times$ real-time speed) with a 20.6~MB VRAM footprint, this architecture establishes an experimentally verified, non-divergent foundation for robust, real-time clinical edge deployment.
+We presented a rigorous, target-label-isolated evaluation of reliability-gated test-time adaptation across the complete 14-patient, 41-recording, 141.02-hour Siena Scalp EEG dataset (47 seizures). After resolving source logit miscalibration (improving CHB-MIT validation AUROC from 0.6030 to 0.8508), full-cohort experiments prove that unconstrained TENT significantly degrades AUROC (0.7404 to 0.6341, $p=0.0085$) and doubles latency. Our reliability-gated framework blocks 98.02\% of downstream harmful updates (95.18\% precision) and reduces false alarms $8.1\times$ (39.19 to 4.85~FA/hr, $p=0.00012$), while transparently documenting the accompanying sensitivity trade-off (48.94\%). Together, these findings establish a reproducible, scientifically honest benchmark for safety-critical clinical EEG adaptation.
 
 % ============================================================================
 % REFERENCES

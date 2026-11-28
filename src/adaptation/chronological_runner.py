@@ -27,7 +27,7 @@ class ReliabilityGatedAdapter(BaseAdapter):
         entropy_min: float = 0.05,
         entropy_max: float = 0.50,
         max_divergence: float = 0.40,
-        max_parameter_delta: float = 0.50,
+        max_parameter_delta: float = 0.20,
         device: str = "cuda"
     ):
         super().__init__(model, lr, device)
@@ -70,11 +70,12 @@ class ReliabilityGatedAdapter(BaseAdapter):
         self.stats['total_candidates'] += 1
         quality_metrics = quality_metrics or {'is_valid_quality': 1.0}
 
-        # 1. Sync candidate model with current incumbent model
-        self.candidate_model.load_state_dict(copy.deepcopy(self.model.state_dict()))
+        # 1. Sync candidate model with current incumbent model (in-place fast copy)
+        for p_c, p_i in zip(self.candidate_adaptable, self.incumbent_adaptable):
+            p_c.data.copy_(p_i.data)
 
-        # 2. Generate Candidate Update
-        self.candidate_model.train()
+        # 2. Generate Candidate Update (eval mode keeps Dropout off & BN running stats stable at batch_size=1)
+        self.candidate_model.eval()
         x_tensor = x.to(self.device)
         if x_tensor.ndim == 2:
             x_tensor = x_tensor.unsqueeze(0)
@@ -98,8 +99,9 @@ class ReliabilityGatedAdapter(BaseAdapter):
 
         # 4. Execute Gate Decision
         if accepted:
-            # Commit candidate weights to incumbent model
-            self.model.load_state_dict(copy.deepcopy(self.candidate_model.state_dict()))
+            # Commit candidate weights to incumbent model (in-place fast copy)
+            for p_i, p_c in zip(self.incumbent_adaptable, self.candidate_adaptable):
+                p_i.data.copy_(p_c.data)
             self.stats['accepted_updates'] += 1
         else:
             self.stats['rejected_updates'] += 1
@@ -114,7 +116,8 @@ class ReliabilityGatedAdapter(BaseAdapter):
         if needs_rollback:
             to_src = "to_source" in rb_reason
             self.rollback_mgr.execute_rollback(self.model, to_source=to_src)
-            self.candidate_model.load_state_dict(copy.deepcopy(self.model.state_dict()))
+            for p_c, p_i in zip(self.candidate_adaptable, self.incumbent_adaptable):
+                p_c.data.copy_(p_i.data)
             self.stats['rollbacks'] += 1
 
         return {

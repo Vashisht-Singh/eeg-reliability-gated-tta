@@ -29,7 +29,8 @@ class ReliabilityGate:
         max_divergence: float = 0.40,    # Max allowed |prob_cand - prob_incumbent|
         max_parameter_delta: float = 0.20, # Max L2 parameter step
         class_collapse_window: int = 50, # Window length to check for class collapse
-        min_positive_rate: float = 0.005 # Minimum expected activity (avoids all-zero collapse)
+        min_positive_rate: float = 0.005,# Minimum expected activity (avoids all-zero collapse)
+        max_positive_rate: float = 0.15  # Maximum expected seizure prior (avoids all-seizure collapse)
     ):
         self.entropy_min = entropy_min
         self.entropy_max = entropy_max
@@ -37,6 +38,7 @@ class ReliabilityGate:
         self.max_parameter_delta = max_parameter_delta
         self.class_collapse_window = class_collapse_window
         self.min_positive_rate = min_positive_rate
+        self.max_positive_rate = max_positive_rate
 
         self.recent_predictions = []
 
@@ -86,18 +88,17 @@ class ReliabilityGate:
         if param_delta_l2 > self.max_parameter_delta:
             rejection_reasons.append(f"parameter_delta_too_large_{param_delta_l2:.4f}>{self.max_parameter_delta}")
 
-        # Class Collapse Protection
-        self.recent_predictions.append(prob_candidate)
+        # Class Collapse & Anti-Overprediction Prior Protection
+        self.recent_predictions.append(prob_incumbent)
         if len(self.recent_predictions) > self.class_collapse_window:
             self.recent_predictions.pop(0)
 
-        if len(self.recent_predictions) >= self.class_collapse_window:
+        if len(self.recent_predictions) >= 10:
             mean_pred = float(np.mean(self.recent_predictions))
-            # Collapse check: all zero or all one
-            if mean_pred < 1e-4:
-                rejection_reasons.append("class_collapse_all_background")
-            elif mean_pred > 0.99:
-                rejection_reasons.append("class_collapse_all_seizure")
+            if mean_pred < self.min_positive_rate and prob_candidate < prob_incumbent:
+                rejection_reasons.append(f"class_collapse_all_background_{mean_pred:.4f}")
+            elif mean_pred > self.max_positive_rate and prob_candidate > prob_incumbent:
+                rejection_reasons.append(f"class_prior_exceeds_max_{mean_pred:.4f}>{self.max_positive_rate}")
 
         signals = {
             'prob_incumbent': prob_incumbent,

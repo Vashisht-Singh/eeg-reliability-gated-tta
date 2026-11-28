@@ -1,0 +1,51 @@
+{
+  "patients_evaluated": [
+    "PN00",
+    "PN01",
+    "PN05",
+    "PN06"
+  ],
+  "total_candidate_evaluations": 31312,
+  "elapsed_sec": 1378.56,
+  "horizons": {
+    "H1": {
+      "total_candidates": 31312,
+      "total_harmful": 5587,
+      "total_beneficial_or_neutral": 25725,
+      "harmful_blocked": 5489,
+      "harmful_leaked": 98,
+      "beneficial_accepted": 2224,
+      "beneficial_suppressed": 23501,
+      "harmful_rejection_rate_pct": 98.25,
+      "harmful_leakage_rate_pct": 1.75,
+      "beneficial_acceptance_rate_pct": 8.65,
+      "gate_precision_pct": 95.78
+    },
+    "H5": {
+      "total_candidates": 31312,
+      "total_harmful": 5661,
+      "total_beneficial_or_neutral": 25651,
+      "harmful_blocked": 5549,
+      "harmful_leaked": 112,
+      "beneficial_accepted": 2210,
+      "beneficial_suppressed": 23441,
+      "harmful_rejection_rate_pct": 98.02,
+      "harmful_leakage_rate_pct": 1.98,
+      "beneficial_acceptance_rate_pct": 8.62,
+      "gate_precision_pct": 95.18
+    },
+    "H10": {
+      "total_candidates": 31312,
+      "total_harmful": 5739,
+      "total_beneficial_or_neutral": 25573,
+      "harmful_blocked": 5619,
+      "harmful_leaked": 120,
+      "beneficial_accepted": 2202,
+      "beneficial_suppressed": 23371,
+      "harmful_rejection_rate_pct": 97.91,
+      "harmful_leakage_rate_pct": 2.09,
+      "beneficial_acceptance_rate_pct": 8.61,
+      "gate_precision_pct": 94.83
+    }
+  }
+}
