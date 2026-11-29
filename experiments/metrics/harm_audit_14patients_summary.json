@@ -1,0 +1,25 @@
+{
+  "patients_evaluated": 14,
+  "total_candidates_sampled": 31714,
+  "pooled_harmful_blocked_TN": 2535,
+  "pooled_harmful_leaked_FP": 69,
+  "pooled_beneficial_accepted_TP": 1897,
+  "pooled_beneficial_suppressed_FN": 27213,
+  "pooled_harm_rejection_rate_pct": 97.35,
+  "pooled_harm_leakage_rate_pct": 2.65,
+  "pooled_gate_precision_pct": 96.49,
+  "macro_harm_rejection_mean_pct": 91.06,
+  "macro_harm_rejection_ci95": [
+    83.94,
+    96.52
+  ],
+  "macro_gate_precision_mean_pct": 96.16,
+  "macro_gate_precision_ci95": [
+    94.31,
+    97.77
+  ],
+  "seizure_context_harm_blocked": 274,
+  "seizure_context_harm_leaked": 38,
+  "bg_context_harm_blocked": 2261,
+  "bg_context_harm_leaked": 31
+}
