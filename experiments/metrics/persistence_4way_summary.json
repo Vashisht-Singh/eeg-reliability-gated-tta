@@ -1,0 +1,72 @@
+{
+  "summary_4way": [
+    {
+      "config": "E0_Frozen (4s)",
+      "macro_ece": 0.4151,
+      "macro_brier": 0.3357,
+      "seizures_detected": 46,
+      "total_seizures": 47,
+      "pooled_event_sens_pct": 97.87,
+      "pooled_fa_per_hour": 39.19,
+      "common_det_count": 23,
+      "common_mean_lat_sec": 1.22,
+      "common_median_lat_sec": 0.0
+    },
+    {
+      "config": "E0_Frozen (8s)",
+      "macro_ece": 0.4151,
+      "macro_brier": 0.3357,
+      "seizures_detected": 45,
+      "total_seizures": 47,
+      "pooled_event_sens_pct": 95.74,
+      "pooled_fa_per_hour": 25.32,
+      "common_det_count": 18,
+      "common_mean_lat_sec": 1.56,
+      "common_median_lat_sec": 0.0
+    },
+    {
+      "config": "E8_ProposedFull (4s)",
+      "macro_ece": 0.0784,
+      "macro_brier": 0.0662,
+      "seizures_detected": 23,
+      "total_seizures": 47,
+      "pooled_event_sens_pct": 48.94,
+      "pooled_fa_per_hour": 4.85,
+      "common_det_count": 23,
+      "common_mean_lat_sec": 12.13,
+      "common_median_lat_sec": 11.0
+    },
+    {
+      "config": "E8_ProposedFull (8s)",
+      "macro_ece": 0.0784,
+      "macro_brier": 0.0662,
+      "seizures_detected": 18,
+      "total_seizures": 47,
+      "pooled_event_sens_pct": 38.3,
+      "pooled_fa_per_hour": 2.59,
+      "common_det_count": 18,
+      "common_mean_lat_sec": 16.5,
+      "common_median_lat_sec": 12.5
+    }
+  ],
+  "common_seizure_latency": {
+    "4s": {
+      "common_detected_count": 23,
+      "e0_common_mean_lat": 1.22,
+      "e0_common_median_lat": 0.0,
+      "e8_common_mean_lat": 12.13,
+      "e8_common_median_lat": 11.0,
+      "e0_all_det": 46,
+      "e8_all_det": 23
+    },
+    "8s": {
+      "common_detected_count": 18,
+      "e0_common_mean_lat": 1.56,
+      "e0_common_median_lat": 0.0,
+      "e8_common_mean_lat": 16.5,
+      "e8_common_median_lat": 12.5,
+      "e0_all_det": 45,
+      "e8_all_det": 18
+    }
+  }
+}

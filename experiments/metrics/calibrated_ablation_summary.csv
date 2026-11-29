@@ -1,0 +1,9 @@
+config,macro_auroc,macro_auprc,macro_bal_acc,macro_spec,seizures_det,seizures_tot,pooled_ev_sens_pct,pooled_fa_hr,acceptance_pct,rollbacks
+A0_Frozen,0.7816,0.1704,0.6978,0.6993,22,22,100.0,35.84,0.0,0
+A1_EntropyTTA_TENT,0.6771,0.1135,0.6202,0.7033,22,22,100.0,55.21,100.0,0
+A2_QualityOnly,0.5542,0.0523,0.5011,0.6646,11,22,50.0,2.09,90.81,0
+A3_QualityEntropy,0.7049,0.0969,0.53,0.6657,18,22,81.82,3.68,7.87,0
+A4_PlusDivergence,0.7049,0.0969,0.53,0.6657,18,22,81.82,3.68,7.87,0
+A5_PlusDrift,0.7049,0.0969,0.53,0.6657,18,22,81.82,3.68,7.87,0
+A6_All5GatesNoRollback,0.7062,0.1101,0.5462,0.9257,14,22,63.64,7.89,8.25,0
+A7_FullWithRollback,0.6947,0.1078,0.543,0.9328,13,22,59.09,6.92,9.47,7
