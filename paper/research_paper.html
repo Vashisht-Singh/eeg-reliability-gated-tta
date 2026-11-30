@@ -441,17 +441,17 @@
 10: &nbsp;&nbsp;&nbsp;\(\theta_t^* \leftarrow \theta_t - \eta \nabla_{\theta} H(\sigma(f(X_t; \theta_t)))\)<br>
 11: &nbsp;&nbsp;&nbsp;\(p_t^* \leftarrow \sigma(f(X_t; \theta_t^*))\)<br>
 12: &nbsp;&nbsp;&nbsp;// Step 4: Multi-Signal Safety Gating<br>
-13: &nbsp;&nbsp;&nbsp;\(g_{\text{entropy}} \leftarrow (0.05 \le H(p_t) \le 0.50)\)<br>
-14: &nbsp;&nbsp;&nbsp;\(g_{\text{divergence}} \leftarrow (|p_t^* - p_t| \le 0.40)\)<br>
-15: &nbsp;&nbsp;&nbsp;\(g_{\text{drift}} \leftarrow (\|\theta_t^* - \theta_{\text{source}}\|_2 \le 0.20)\)<br>
-16: &nbsp;&nbsp;&nbsp;\(g_{\text{prior}} \leftarrow (\frac{1}{t} \sum_{i=1}^t p_i \le 0.15)\)<br>
+13: &nbsp;&nbsp;&nbsp;\(g_{\text{entropy}} \leftarrow (0.10 \le H(p_t) \le 0.45)\)<br>
+14: &nbsp;&nbsp;&nbsp;\(g_{\text{divergence}} \leftarrow (|p_t^* - p_t| \le 0.05)\)<br>
+15: &nbsp;&nbsp;&nbsp;\(g_{\text{drift}} \leftarrow (\|\theta_t^* - \theta_{\text{source}}\|_2 \le 0.05)\)<br>
+16: &nbsp;&nbsp;&nbsp;\(g_{\text{prior}} \leftarrow (\frac{1}{50} \sum_{i=\max(1,t-49)}^t \mathbb{I}(p_i \ge 0.5) \le 0.15)\)<br>
 17: &nbsp;&nbsp;&nbsp;<strong>if</strong> \(g_{\text{entropy}} \land g_{\text{divergence}} \land g_{\text{drift}} \land g_{\text{prior}}\) <strong>then</strong><br>
-18: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\(\theta_{t+1} \leftarrow \theta_t^*\); Append to \(\mathcal{B}\) (max size 5); \(r \leftarrow 0\)<br>
+18: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\(\theta_{t+1} \leftarrow \theta_t^*\); \(r \leftarrow 0\); \(a \leftarrow a+1\); if \(a \bmod 50 = 0\): \(\theta_{\text{stable}} \leftarrow \theta_{t+1}\)<br>
 19: &nbsp;&nbsp;&nbsp;<strong>else</strong><br>
 20: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\(\theta_{t+1} \leftarrow \theta_t\); \(r \leftarrow r + 1\)<br>
 21: &nbsp;&nbsp;&nbsp;// Step 5: Anti-Divergence State Rollback (Wang et al. [42])<br>
-22: &nbsp;&nbsp;&nbsp;<strong>if</strong> rolling entropy &gt; 0.65 or \(r \ge 50\) <strong>then</strong><br>
-23: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\(\theta_{t+1} \leftarrow \mathcal{B}[0]\); \(r \leftarrow 0\)<br>
+22: &nbsp;&nbsp;&nbsp;<strong>if</strong> 50-win rolling entropy &ge; 0.65: \(\theta_{t+1} \leftarrow \theta_{\text{source}}\)<br>
+23: &nbsp;&nbsp;&nbsp;<strong>else if</strong> \(r \ge 500\): \(\theta_{t+1} \leftarrow \theta_{\text{stable}}\); \(r \leftarrow 0\)<br>
 24: <strong>end for</strong>
 </div>
 
@@ -460,16 +460,16 @@
 
 <h3>C. Multi-Signal Orthogonal Safety Cascade</h3>
 <p>Following the principle of GAIN [41] (<em>"history proposes, gain decides"</em>), a candidate parameter state \(\theta_t^*\) is obtained via gradient descent on Shannon entropy: \(H(p_t) = -p_t \log p_t - (1 - p_t) \log(1 - p_t)\), \(\theta_t^* = \theta_t - \eta \nabla_{\theta} H(\sigma(f(X_t; \theta_t)))\). The candidate update \(\theta_t^*\) is accepted if and only if all five orthogonal criteria pass:</p>
-<p class="no-indent">1) <em>Signal Quality Gate (Q):</em> Label-free verification of physical signal viability:</p>
+<p class="no-indent">1) <em>Signal Quality Gate (Q):</em> Applied <em>prior</em> to robust IQR z-score normalization, in physical units (\(\mu\text{V}\)):</p>
 <p class="no-indent" style="text-align: center;">\[Q(X_t) = \mathbb{I}\left( \min_c \text{Var}(X_{t, c}) \ge 1.0\,\mu\text{V}^2 \land \max_{c, n} |X_{t, c}[n]| \le 500\,\mu\text{V} \right)\]</p>
-<p class="no-indent">Windows exhibiting dead leads or amplifier saturation spikes are immediately bypassed.</p>
-<p class="no-indent">2) <em>Shannon Entropy Margin Filter:</em> Updates are restricted to informative, reliable windows: \(0.05 \le H(p_t) \le 0.50\) nats. As established by Seoni et al. [39] and Niu et al. [28], windows with \(H(p_t) &lt; 0.05\) represent redundant background activity, while windows with \(H(p_t) &gt; 0.50\) represent ambiguous decision boundaries prone to harmful gradient noise.</p>
-<p class="no-indent">3) <em>Instantaneous Prediction Divergence Bound:</em> The candidate model must not shift its output probability beyond a conservative margin: \(|p_t^* - p_t| \le 0.40\).</p>
-<p class="no-indent">4) <em>Parameter Drift Norm Regularization:</em> Euclidean deviation of the 960 adaptable BatchNorm affine parameters (\(\theta = [\gamma_1,\beta_1,\dots,\gamma_4,\beta_4]\)) from source initialization \(\theta_{\text{source}}\) must remain bounded: \(\|\theta_t^* - \theta_{\text{source}}\|_2 \le 0.20\) (tightened to \(0.05\) in calibrated runs). Evaluation-mode running statistics (\(\mu, \sigma^2\)) and Dropout remain frozen during candidate steps to prevent <code>batch_size=1</code> corruption.</p>
-<p class="no-indent">5) <em>Predicted-Positive Prevalence Upper-Bound Constraint:</em> The cumulative moving average of positive seizure predictions must remain within a conservative upper bound: \(\bar{p}_t = \frac{1}{t} \sum_{i=1}^t p_i \le 0.15\), preventing runaway all-seizure over-prediction.</p>
+<p class="no-indent">Exact order: 18-ch bipolar projection &rarr; causal bandpass (0.5&ndash;45 Hz) &amp; notch &rarr; polyphase 256 Hz &rarr; \(Q(X_t)\) check &rarr; median/IQR z-score (clipped to \([-10, 10]\)).</p>
+<p class="no-indent">2) <em>Shannon Entropy Margin Filter:</em> Updates are restricted to informative windows: \(0.10 \le H(p_t) \le 0.45\) nats in the principal calibrated evaluation [28], [39].</p>
+<p class="no-indent">3) <em>Instantaneous Prediction Divergence Bound:</em> Candidate shift must remain within \(|p_t^* - p_t| \le 0.05\).</p>
+<p class="no-indent">4) <em>Parameter Drift Norm Regularization:</em> Euclidean deviation of the 960 adaptable BatchNorm affine parameters from \(\theta_{\text{source}}\) must satisfy \(\|\theta_t^* - \theta_{\text{source}}\|_2 \le 0.05\) (exploratory uncalibrated defaults used 0.40/0.20; all principal results use 0.05). Eval-mode BN stats and Dropout remain frozen.</p>
+<p class="no-indent">5) <em>Anti-Collapse Class Prior Constraint:</em> Over a 50-window sliding buffer, the positive prediction fraction must remain within \([0.005, 0.15]\).</p>
 
-<h3>D. Anti-Divergence State Rollback Manager</h3>
-<p>Even with stringent gating, stochastic error accumulation can occur. The Rollback Manager maintains a chronological ring buffer \(\mathcal{B}\) of the \(K=5\) most recent stable checkpoints, extending the rollback concepts of Wang et al. [42]. If the rolling 20-window prediction entropy exceeds \(H_{\text{crit}} = 0.65\) nats or consecutive rejections reach 50, the framework automatically restores parameter state \(\theta_{t - K}\): \(\theta_{t+1} \leftarrow \mathcal{B}[0]\), severing error cascades and resetting the rejection counter. The full operational pipeline is formalized in Algorithm 1.</p>
+<h3>D. Operationally Decoupled State Rollback Manager</h3>
+<p>The Rollback Manager tracks two unsupervised triggers: (1) if 50-window rolling mean entropy reaches \(H_{\text{crit}} = 0.65\) nats after adaptation, it restores \(\theta_{\text{source}}\); (2) if consecutive rejections reach \(R_{\text{max}}=500\), it restores \(\theta_{\text{stable}}\) (saved every 50 accepted steps). While operationally decoupled from gradient updates, this monitor evaluates the model's own output entropy rather than an independent oracle.</p>
 
 </div>
 
@@ -624,6 +624,16 @@
             <td>36.70</td>
             <td>40.24%</td>
         </tr>
+        <tr style="background-color: #eef2ff;">
+            <td style="text-align: left;"><strong>E8_ProposedFull_Fisher (&lambda;=200)</strong></td>
+            <td><strong>0.7433</strong> [0.652, 0.825]</td>
+            <td><strong>0.1469</strong></td>
+            <td>--</td>
+            <td>0.6235</td>
+            <td><strong>97.87% (46/47)</strong></td>
+            <td>39.70</td>
+            <td>10.33%</td>
+        </tr>
         <tr style="font-weight: bold; background-color: #f1f5f9;">
             <td style="text-align: left;">E8: Proposed Full 5-Gate (4 s)</td>
             <td>0.6542 &plusmn; 0.166</td>
@@ -648,7 +658,7 @@
 </table>
 <div class="caption"><strong>TABLE II:</strong> Complete Siena Cohort Benchmark across 12 Methods (14 Patients, 41 Recordings, 141.02 Hours, 126,905 Windows, 47 Seizures; zero Siena labels used). Last column shows accepted update rate (%).</div>
 
-<p>Paired Wilcoxon signed-rank tests (\(N=14\)) against E0_Frozen reveal four findings: (1) Unconstrained TENT degraded macro AUROC (\(\Delta=-0.1064, p=0.0085\)), while B4_SHOT collapsed to 0.5155 AUROC (\(p=0.0006\)) and 38.30% sensitivity despite marginal diversity regularization. (2) Gradient-free B3_T3A and restoration-based B5_CoTTA retained 97.87% sensitivity (46/47) but failed to curb false alarms (38.72&ndash;40.77 FA/hr); similarly, source-threshold shifting (B1, 38.07 FA/hr) and static artifact zeroing (B2, 38.26 FA/hr, 91.49% sens) did not resolve cross-dataset false alarms. (3) Full 5-gate E8 improved calibration 5.3&times; (ECE 0.4151 to 0.0784), raised specificity to <strong>0.9379</strong> (\(p=0.00012\)), and cut false alarms <strong>8.1&times;</strong> (39.19 to 4.85 FA/hr, \(p=0.00012\)), at the cost of 48.94% sensitivity (23/47). (4) Removing prevalence/rollback constraints (<code>E8_QualityEntropy</code>) recovered sensitivity to <strong>61.70% (29/47)</strong> at <strong>3.18 FA/hr</strong> (12.3&times; reduction, \(p=0.00012\)), while adding a Fisher/L2 source anchor (<code>E8_QualityEntropy_Fisher</code>, \(\lambda=200\)) preserved <strong>100% of Frozen's sensitivity (97.87%, 46/47)</strong> at 36.70 FA/hr (\(p=0.00024\)). All thresholds were fixed strictly from source validation (\(\tau_{\text{val}}=0.4406\)), EEG physiology (\(\pm 150\,\mu\text{V}\)), or published defaults (\(H \in [0.10, 0.45]\), \(\lambda=200\), \(\eta=10^{-4}\)) with zero Siena label tuning.</p>
+<p>Paired Wilcoxon signed-rank tests (\(N=14\)) with Holm&ndash;Bonferroni multiplicity correction (\(m=12\) vs. E0_Frozen) and rank-biserial effect sizes (\(r\)) confirm: (1) TENT degraded AUROC (\(p=0.0085, p_{\text{holm}}=0.068, r=-0.77\)), while B4_SHOT collapsed to 0.5155 AUROC (\(p_{\text{holm}}=0.0073, r=-0.94\)) and 38.30% sensitivity. (2) B3_T3A and B5_CoTTA retained 97.87% sensitivity without curbing false alarms (38.72&ndash;40.77 FA/hr), as did B1 (38.07 FA/hr) and B2 (38.26 FA/hr, 91.49% sens). (3) Unanchored 5-gate E8 improved calibration 5.3&times; (ECE 0.4151 to 0.0784), raised specificity to <strong>0.9379</strong> (med 0.9895, IQR 0.0793; \(p_{\text{holm}}=0.0015, r=+1.00\)), and cut false alarms <strong>8.1&times;</strong> (39.19 to 4.85 FA/hr; med 2.73, IQR 7.63; \(p_{\text{holm}}=0.0015, r=-1.00\)), while reducing AUROC (\(p_{\text{holm}}=0.036, r=-0.83\)) and sensitivity (48.94%). (4) Combining Fisher anchoring (\(\lambda=200\)) with the 5-gate framework (<code>E8_ProposedFull_Fisher</code>, 10.33% updates) achieved the highest AUROC (<strong>0.7433</strong>, med 0.7419, IQR 0.2333; \(p=0.078, r=+0.54\)), highest AUPRC (<strong>0.1469</strong>), and <strong>97.87% sensitivity</strong> (46/47), while <code>E8_QualityEntropy</code> recovered 61.70% sensitivity at 3.18 FA/hr (\(p_{\text{holm}}=0.0015, r=-1.00\)). Event alarms merged windows \(p_t \ge 0.50\) within 10.0 s (\(\ge 4.0\) s duration) with any positive seizure overlap.</p>
 
 <div class="figure-container">
     <img src="figures/fig6_downstream_counterfactual_harm.png" alt="Downstream Counterfactual Harm Analysis">
@@ -738,7 +748,7 @@
 </table>
 <div class="caption"><strong>TABLE III:</strong> Calibrated Gate-Wise Ablation Study (6 Siena Patients, 22 Seizures, 45.21 Hours).</div>
 
-<p>Table III isolates the sensitivity trade-off: Quality gating alone (A2) fails (0.5542 AUROC, 50% sensitivity). Adding the Shannon entropy margin (A3) restores AUROC to 0.7049, retains <strong>81.82% sensitivity (18/22)</strong>, and cuts false alarms to <strong>3.68 FA/hr</strong>. At \(\eta=10^{-4}\), divergence and drift bounds (A4/A5) act as non-binding guardrails. Adding the prevalence upper bound (A6) eliminates positive over-prediction (specificity 0.6657 to 0.9257) at the cost of sensitivity (63.64%), and rollback (A7, 7 rollbacks) lowers FA/hr to 6.92. Expanding the offline prequential counterfactual audit to <strong>all 14 Siena patients</strong> (31,714 sampled candidates, \(H=5\); harmful defined as \(\Delta \mathcal{L}_{t+1:t+H} &gt; 0\)) confirmed <strong>97.35% pooled harm rejection</strong> (2,535/2,604 blocked; 69 leaked, 2.65%) with <strong>96.49% pooled precision</strong> (1,897/1,966), and macro <strong>91.06% harm rejection</strong> (95% CI: [83.94%, 96.52%]) / <strong>96.16% precision</strong> (95% CI: [94.31%, 97.77%]). Context stratification showed <strong>98.65%</strong> rejection in background windows (2,261/2,292) vs. <strong>87.82%</strong> in seizure-context windows (274/312), with 27,213 beneficial updates suppressed.</p>
+<p>Table III isolates the sensitivity trade-off: Quality gating alone (A2) fails (0.5542 AUROC, 50% sensitivity). Adding the Shannon entropy margin (A3) restores AUROC to 0.7049, retains <strong>81.82% sensitivity (18/22)</strong>, and cuts false alarms to <strong>3.68 FA/hr</strong>. At \(\eta=10^{-4}\), divergence and drift bounds (A4/A5) act as non-binding guardrails. Adding the prevalence upper bound (A6) eliminates positive over-prediction (specificity 0.6657 to 0.9257) at the cost of sensitivity (63.64%), and rollback (A7, 7 rollbacks) lowers FA/hr to 6.92. Expanding the offline counterfactual audit to <strong>all 14 Siena patients</strong> (31,714 sampled candidates, every 4th window over \(H=5\) future horizon; harmful iff \(\Delta \mathcal{L} = \frac{1}{H}\sum_{k=1}^H [\ell(\theta_t^*; X_{t+k}, y_{t+k}) - \ell(\theta_t; X_{t+k}, y_{t+k})] &gt; 0\)) confirmed <strong>97.35% pooled harm rejection</strong> (2,535/2,604 TN; 69 FP, 2.65% leakage) with <strong>96.49% precision</strong> (1,897/1,966 TP), macro <strong>91.06% harm rejection</strong> (95% CI: [83.94%, 96.52%]), and <strong>96.16% precision</strong> (95% CI: [94.31%, 97.77%]). Context stratification showed <strong>98.65%</strong> rejection in background windows (2,261/2,292) vs. <strong>87.82%</strong> in seizure-context windows (274/312), while <strong>27,213 beneficial updates (FN)</strong>&mdash;mostly interictal windows outside \(H \in [0.10, 0.45]\) or blocked by \(\bar{p}_t \le 0.15\)&mdash;were suppressed.</p>
 
 <div class="figure-container">
     <img src="figures/fig10_ablation_and_tradeoff_pareto.png" alt="Safety-Sensitivity Pareto Trade-off">
@@ -751,8 +761,8 @@
 </div>
 
 <h2>VII. Discussion, Limitations &amp; Edge Viability</h2>
-<h3>A. Safety Gating vs. Diagnostic Generalization</h3>
-<p>A critical takeaway from evaluating the full 14-patient Siena cohort across 12 methods is the distinction between <em>update safety</em> and <em>diagnostic sensitivity</em>. While our 5-gate cascade reliably prevents catastrophic forgetting and achieves an 8.1&times; reduction in false alarms (39.19 to 4.85 FA/hr) with 97.35% 14-patient downstream harm rejection, unsupervised entropy minimization cannot inject missing target-domain seizure representations. Consequently, the calibrated frozen source model retains the highest pooled event sensitivity (97.87%) and macro AUROC (0.7404), whereas conservative gating trades sensitivity (48.94%) for ultra-high specificity (0.9379). Importantly, our sensitivity-recovery experiments demonstrate that this operating point is tunable without target labels: <code>E8_QualityEntropy</code> recovers sensitivity to 61.70% at 3.18 FA/hr, and <code>E8_QualityEntropy_Fisher</code> preserves 97.87% sensitivity at 36.70 FA/hr.</p>
+<h3>A. Safety Gating vs. Clinical Deployment Readiness</h3>
+<p>A critical takeaway across all 14 Siena patients and 13 configurations is that our framework must be positioned as a <strong>reliability and false-alarm control mechanism</strong>, not a method that improves seizure discrimination over the frozen source model. Unanchored 5-gate adaptation cuts false alarms 8.1&times; (39.19 to 4.85 FA/hr) with 97.35% counterfactual harm rejection, yet its 48.94% event sensitivity (23/47) is <strong>clinically insufficient</strong> for standalone seizure monitoring, where missed seizures carry severe patient risk. Conversely, <code>E8_ProposedFull_Fisher</code> retains full 97.87% sensitivity and achieves the highest macro AUROC (0.7433), but without reducing false alarms (39.70 FA/hr). Future work must break this plasticity-stability trade-off using non-entropy-collapsing objectives (e.g., prototype alignment or weak clinician feedback).</p>
 
 <h3>B. Edge Hardware &amp; Latency Decomposition</h3>
 <p>Benchmarked on an edge-tier <strong>NVIDIA GeForce GTX 1650 (4096 MiB VRAM)</strong>, peak VRAM stays at 20.6 MB (&lt;0.6% capacity). Batched frozen inference runs at 6,575.5 windows/sec, buffered preprocessing runs at 210.4 windows/sec, and online gated adaptation runs at 34.8&ndash;45.7 windows/sec (&gt;130&times; real-time at a 4.0 s stride). We emphasize that computational throughput (&lt;30 ms/window) is distinct from clinical event latency (18.40 s&ndash;42.95 s), which is governed by electrographic seizure evolution and window stride.</p>
