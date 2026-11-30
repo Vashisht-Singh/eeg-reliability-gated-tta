@@ -53,7 +53,7 @@ class EataAdapter(BaseAdapter):
         """
         Active sample selection and anti-forgetting adaptation.
         """
-        self.model.train()
+        self.model.eval()
         x_tensor = x.to(self.device)
         if x_tensor.ndim == 2:
             x_tensor = x_tensor.unsqueeze(0)

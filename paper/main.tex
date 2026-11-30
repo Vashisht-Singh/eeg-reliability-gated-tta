@@ -36,7 +36,7 @@
 \maketitle
 
 \begin{abstract}
-Cross-dataset epileptic seizure detection suffers severe degradation under heterogeneous montages, sampling rates, and patient populations. While unsupervised test-time adaptation (TTA) adapts models on unlabeled streams, unconstrained entropy minimization can fail under extreme class imbalance ($<1\%$ seizure prevalence). We evaluate a reliability-controlled, predict-first TTA framework transferring from pediatric \textbf{CHB-MIT} (24 cases, 23 subjects, 686 recordings, 256~Hz) to the \textbf{complete Siena Scalp EEG cohort} (14 adult patients, 41 EDF recordings, 141.02~h across EDF headers, 126,905 4-s windows, 47 seizures) with patient-wise resets. Candidate BatchNorm affine updates (960/286,593 parameters) are filtered through five gates (signal quality, Shannon entropy $[0.10, 0.45]$, prediction divergence $\le 0.05$, drift norm $\|\Delta\theta\|_2 \le 0.05$, and 50-window positive-rate bounds $[0.005, 0.15]$) with operationally decoupled rolling-entropy rollback. Across 13 configurations (12 comparisons against the calibrated Frozen source model, $N=14$), unconstrained TENT reduced macro AUROC from 0.7404 to 0.6341 ($p=0.0085$, Holm-corrected $p_{\text{holm}}=0.068$), and SHOT collapsed to 0.5155 ($p_{\text{holm}}=0.0073$, 38.30\% sensitivity). The Full 5-Gate model lowered AUROC to 0.6542 ($p_{\text{holm}}=0.036$) and event sensitivity from 97.87\% to 48.94\%—which is clinically insufficient for standalone seizure monitoring—but reduced interictal time-in-alarm from 45.46\% to 5.81\% and false alarms from 39.19 to 4.85~FA/hr ($p_{\text{holm}}=0.0015$). Adding a Fisher anchor ($\lambda=200$) preserved 97.87\% sensitivity and 0.7433 AUROC ($p_{\text{holm}}=0.314$) without curbing false alarms (39.70~FA/hr). Finally, a 14-patient counterfactual audit (31,714 candidates, $H=5$) shows that 97.35\% pooled harmful-update rejection coincides with 93.48\% non-harmful rejection and does not significantly exceed a matched 93.80\% random gate at the patient level ($-0.47$~pp, 95\% CI $[-8.94, +6.53]$), demonstrating why aggregate harm rejection can mislead in EEG TTA.
+Unsupervised test-time adaptation (TTA) can adapt seizure detectors across hospitals without target labels, but unconstrained entropy minimization risks degradation under $<1\%$ seizure prevalence. We evaluate a predict-first, five-gate TTA framework transferring from pediatric CHB-MIT (24 cases, 23 subjects, 256~Hz) to the complete Siena Scalp EEG cohort (14 patients, 41 recordings, 141.02~h, 126,905 4-s windows, 47 seizures). Across 14 comparisons against a calibrated Frozen source model ($N=14$, Holm-corrected), TENT lowered macro AUROC from 0.7404 to 0.6341 ($p=0.0085, p_{\text{holm}}=0.068$), while SAR (0.4934, $p_{\text{holm}}=0.0044$) and SHOT (0.5155, $p_{\text{holm}}=0.0073$) collapsed. The Full 5-Gate model cut pooled interictal time-in-alarm (TIA) from 45.46\% to 5.81\% and false alarms from 39.19 to 4.85~FA/hr ($p_{\text{holm}}=0.0015$), but reduced event sensitivity from 97.87\% to 48.94\%—worse than a post-hoc TIA-matched Frozen threshold ($\tau=0.9901$, 72.34\% sensitivity at 5.81\% TIA). Adding a Fisher anchor ($\lambda=200$) preserved 97.87\% sensitivity and 0.7433 AUROC ($p_{\text{holm}}=0.392$) without curbing false alarms (39.70~FA/hr). Finally, a 14-patient counterfactual audit (31,714 candidates) reveals that 97.35\% pooled harm rejection coincides with 93.48\% non-harmful rejection and shows no clear patient-level selectivity over a matched 93.80\% random gate ($-0.47$~pp, 95\% CI $[-8.94, +6.53]$), illustrating how aggregate harm rejection and merged FA/hr can mislead in EEG TTA.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -116,9 +116,9 @@ A central shortcoming of conventional TTA is the absence of verification: models
 
 Crucially, recent theoretical advances establish that prediction confidence cannot guarantee update safety:
 \begin{enumerate}
-    \item \textbf{Exchangeability Failure:} Han et al.~\cite{han2026premise} proved that in self-monitored TTA, successive prediction errors violate exchangeability assumptions, causing monitoring alarms to fail or protective interventions to paradoxically induce divergence.
-    \item \textbf{Gain-Guided Adaptation:} Zhang et al.~\cite{zhang2026not} (GAIN) demonstrated that target-derived corrections frequently degrade continual adaptation, establishing the principle that candidate updates must be evaluated against source-relative predictive gain before execution.
-    \item \textbf{Harmful Accepted Area \& Prediction Fragmentation:} Wang et al.~\cite{wang2026should} proved that stable cohort-level metrics conceal acute individual update damage. They formulated the *Harmful Accepted Area (HA)* metric and proposed prediction fragmentation routing with rollback mechanisms to prevent negative transfer.
+    \item \textbf{Exchangeability &amp; Feedback Concerns:} Han et al.~\cite{han2026premise} examined predict-then-evaluate ordering and overlapping-label feedback in time-series forecasting, motivating an operationally decoupled verification layer.
+    \item \textbf{Gain-Guided Adaptation:} Zhang et al.~\cite{zhang2026not} (GAIN) demonstrated empirically that target-derived corrections frequently degrade continual adaptation, motivating source-relative gain checks.
+    \item \textbf{Harmful Accepted Area \& Prediction Fragmentation:} Wang et al.~\cite{wang2026should} showed empirically that stable cohort-level metrics can conceal case-level update damage, formulating the *Harmful Accepted Area (HA)* metric and rollback mechanisms.
 \end{enumerate}
 
 \begin{table*}[t]
@@ -282,7 +282,7 @@ Conventional TTA updates parameters prior to producing inference on the current 
 \end{equation}
 The diagnostic decision is logged using the verified parameter state $\theta_t$ before candidate adaptation is evaluated.
 
-\subsection{Multi-Signal Orthogonal Safety Cascade}
+\subsection{Multi-Signal Safety Gating Cascade}
 Following the principle of GAIN~\cite{zhang2026not} (*"history proposes, gain decides"*), a candidate parameter state $\theta_t^*$ is obtained via gradient descent on Shannon entropy:
 \begin{equation}
     H(p_t) = -p_t \log p_t - (1 - p_t) \log(1 - p_t)
@@ -290,7 +290,7 @@ Following the principle of GAIN~\cite{zhang2026not} (*"history proposes, gain de
 \begin{equation}
     \theta_t^* = \theta_t - \eta \nabla_{\theta} H(\sigma(f(X_t; \theta_t)))
 \end{equation}
-The candidate update $\theta_t^*$ is admitted into the network if and only if all five orthogonal safety criteria pass:
+The candidate update $\theta_t^*$ is admitted into the network if and only if all five safety criteria pass:
 \begin{enumerate}
     \item \textbf{Signal Quality Gate ($Q$):} Applied \textit{prior} to robust IQR z-score normalization, in physical units ($\mu\text{V}$):
     \begin{equation}
@@ -346,15 +346,15 @@ Even with stringent gating, stochastic drift can accumulate. The Rollback Manage
 \end{itemize}
 
 \subsection{Baseline Methods \& Hyperparameters}
-All gradient-based TTA baselines adapt the 960 BatchNorm affine parameters with Adam ($\eta=10^{-4}$) in \texttt{eval()} mode unless noted:
+All gradient-based TTA baselines adapt the 960 BatchNorm affine parameters with Adam ($\eta=10^{-4}$). TENT~\cite{wang2021tent} uses standard \texttt{train()} mode; all other methods preserve \texttt{eval()} running statistics:
 \begin{itemize}
-    \item \textbf{Frozen Variants:} Source model at $\tau=0.50$, source-validation Youden $\tau_{\text{val}}=0.4406$, and static Quality-Gated Frozen (zeroing artifact windows).
-    \item \textbf{Streaming Baselines:} TENT~\cite{wang2021tent} (unconstrained entropy), EATA~\cite{niu2022efficient} ($E_0=0.40, \lambda=200$), SAR~\cite{niu2023towards} ($E_0=0.40, \rho=0.05$), T3A~\cite{iwasawa2021test} (gradient-free cosine prototypes, $M=20$ supports/class), SHOT~\cite{liang2020we} (entropy + marginal diversity, $\alpha_{\text{ema}}=0.95$), and CoTTA~\cite{wang2022continual} (EMA teacher $\alpha=0.999$, stochastic restoration $p=0.01$).
+    \item \textbf{Frozen Variants:} Source model at $\tau=0.50$, source-validation Youden $\tau_{\text{val}}=0.4406$, high source-set thresholds ($\tau \in \{0.70, 0.80, 0.90\}$), static Quality-Gated Frozen, and a post-hoc target-TIA-matched Frozen baseline ($\tau=0.9901$, 5.81\% TIA).
+    \item \textbf{Streaming Baselines:} TENT~\cite{wang2021tent}, EATA~\cite{niu2022efficient} ($E_0=0.40, \lambda=200$), SAR~\cite{niu2023towards} ($E_0=0.40, \rho=0.05$), T3A~\cite{iwasawa2021test} ($M=20$ supports/class), SHOT~\cite{liang2020we} ($\alpha_{\text{ema}}=0.95$), and CoTTA~\cite{wang2022continual} ($\alpha=0.999, p=0.01$).
     \item \textbf{Gated Variants:} Quality+Entropy ($H\in[0.10, 0.45]$), Quality+Entropy+Fisher ($\lambda=200$), Full 5-Gate (with rollback), and Full 5-Gate+Fisher ($\lambda=200$).
 \end{itemize}
 
 \subsection{Clinical Evaluation Metrics}
-We report window-level AUROC, AUPRC, Balanced Accuracy, Sensitivity, and Specificity, alongside **Interictal Time-in-Alarm (TIA~\%)** $= 100 \times (1 - \text{Specificity})$ to expose continuous-alarm merging effects. Event-level alarms merge positive windows ($p_t \ge 0.50$) separated by $\le 10.0$~s (duration $\ge 4.0$~s) and match any positive temporal overlap with ground-truth seizures to compute Event Sensitivity, FA/hr, and Detection Latency. (Standardized fixed-cap scoring such as SzCORE is noted as future work; TIA~\% directly controls for merged-run duration.)
+We report patient-averaged (macro) AUROC, AUPRC, and Window Specificity, alongside **Pooled Interictal Time-in-Alarm (TIA~\%)** $= 100 \times \sum \text{FP}_{\text{win}} / \sum (\text{FP}_{\text{win}} + \text{TN}_{\text{win}})$, measured pre-merging across all interictal windows (hence differing from $100 \times (1 - \text{macro Specificity})$). Event alarms merge positive windows ($p_t \ge 0.50$) separated by $\le 10.0$~s (duration $\ge 4.0$~s) and match any positive overlap with ground-truth seizures to compute Event Sensitivity, FA/hr, and Mean Latency.
 
 % ============================================================================
 % SECTION VI: RESULTS & COUNTERFACTUAL HARM ANALYSIS
@@ -363,19 +363,21 @@ We report window-level AUROC, AUPRC, Balanced Accuracy, Sensitivity, and Specifi
 
 \begin{table*}[t]
 \centering
-\caption{Complete Siena Cohort Benchmark across 13 Configurations (12 Comparisons vs. Frozen; 14 Patients, 41 Recordings, 141.02~h, 126,905 Windows, 47 Seizures). TIA~\% denotes pooled interictal time in alarm.}
+\caption{Complete Siena Cohort Benchmark (14 Patients, 41 Recordings, 141.02~h, 126,905 Windows, 47 Seizures). TIA~\% is pooled pre-merging interictal alarm time. Post-hoc matched TIA ($\tau=0.9901$) uses target negative quantiles and is labeled accordingly.}
 \label{tab:benchmark}
 \begin{tabular}{lccccccc}
 \toprule
 \textbf{Method ($N=14$ Patients)} & \textbf{Macro AUROC [95\% CI]} & \textbf{AUPRC} & \textbf{Win. Spec.} & \textbf{TIA (\%)} & \textbf{Event Sens. (\%)} & \textbf{FA/hr} & \textbf{Upd. (\%)} \\
 \midrule
 Frozen Calibrated ($\tau=0.50$) & \textbf{0.7404} $\pm$ 0.170 & \textbf{0.1458} & 0.5898 & 45.46 & \textbf{97.87\% (46/47)} & 39.19 & 0.00 \\
-Frozen Calibrated ($\tau_{\text{val}}=0.4406$) & \textbf{0.7404} [0.649, 0.822] & \textbf{0.1458} & 0.5681 & 47.49 & \textbf{97.87\% (46/47)} & 38.07 & 0.00 \\
+Frozen ($\tau_{\text{val}}=0.4406$) & \textbf{0.7404} [0.649, 0.822] & \textbf{0.1458} & 0.5681 & 47.49 & \textbf{97.87\% (46/47)} & 38.07 & 0.00 \\
+Frozen ($\tau=0.90$, source-set) & \textbf{0.7404} [0.649, 0.822] & \textbf{0.1458} & 0.7671 & 27.68 & 85.11\% (40/47) & 40.48 & 0.00 \\
+Frozen ($\tau=0.9901$, post-hoc TIA) & \textbf{0.7404} [0.649, 0.822] & \textbf{0.1458} & \textbf{0.9563} & \textbf{5.81} & 72.34\% (34/47) & 19.09 & 0.00 \\
 Frozen Quality-Gated & 0.5697 [0.428, 0.704] & 0.1410 & 0.6473 & 40.09 & 91.49\% (43/47) & 38.26 & 0.00 \\
 \midrule
 TENT~\cite{wang2021tent} & 0.6341 $\pm$ 0.109 & 0.0839 & 0.6451 & 33.38 & 95.74\% (45/47) & 38.15 & 100.0 \\
-EATA~\cite{niu2022efficient} & 0.6552 $\pm$ 0.139 & 0.0902 & 0.3241 & 67.20 & \textbf{97.87\% (46/47)} & 28.05 & 0.01 \\
-SAR~\cite{niu2023towards} & 0.6584 $\pm$ 0.135 & 0.0907 & 0.3255 & 67.14 & \textbf{97.87\% (46/47)} & 28.25 & 0.00 \\
+EATA~\cite{niu2022efficient} (\texttt{eval}) & 0.7392 $\pm$ 0.172 & 0.1424 & 0.5910 & 45.49 & \textbf{97.87\% (46/47)} & 37.57 & 37.90 \\
+SAR~\cite{niu2023towards} (\texttt{eval}) & 0.4934 $\pm$ 0.112 & 0.0221 & 0.7038 & 33.17 & 31.91\% (15/47) & 1.63 & 98.97 \\
 T3A~\cite{iwasawa2021test} & 0.7354 [0.641, 0.819] & 0.1409 & 0.6108 & 43.39 & \textbf{97.87\% (46/47)} & 40.77 & 100.0 \\
 SHOT~\cite{liang2020we} & 0.5155 [0.463, 0.569] & 0.0240 & 0.6456 & 34.69 & 38.30\% (18/47) & \textbf{1.38} & 100.0 \\
 CoTTA~\cite{wang2022continual} & 0.7396 [0.648, 0.822] & 0.1456 & 0.5906 & 45.52 & \textbf{97.87\% (46/47)} & 38.72 & 100.0 \\
@@ -383,16 +385,16 @@ CoTTA~\cite{wang2022continual} & 0.7396 [0.648, 0.822] & 0.1456 & 0.5906 & 45.52
 Quality+Entropy (14-pt) & 0.6818 [0.594, 0.763] & 0.0636 & 0.6514 & 34.75 & 61.70\% (29/47) & 3.18 & 5.91 \\
 Quality+Entropy+Fisher ($\lambda=200$) & 0.7355 [0.643, 0.819] & 0.1374 & 0.5916 & 45.58 & \textbf{97.87\% (46/47)} & 36.70 & 40.24 \\
 \textbf{Full 5-Gate+Fisher ($\lambda=200$)} & \textbf{0.7433} [0.652, 0.825] & \textbf{0.1469} & 0.6235 & 42.56 & \textbf{97.87\% (46/47)} & 39.70 & 10.33 \\
-\textbf{Full 5-Gate (4~s)} & 0.6542 $\pm$ 0.166 & 0.0692 & \textbf{0.9379} & \textbf{5.81} & 48.94\% (23/47) & 4.85 & 6.98 \\
-Full 5-Gate + 8~s Persist. & 0.6542 $\pm$ 0.166 & 0.0692 & \textbf{0.9379} & \textbf{5.81} & 38.30\% (18/47) & 2.59 & 6.98 \\
+\textbf{Full 5-Gate (4~s)} & 0.6542 $\pm$ 0.166 & 0.0692 & 0.9379 & \textbf{5.81} & 48.94\% (23/47) & 4.85 & 6.98 \\
+Full 5-Gate + 8~s Persist. & 0.6542 $\pm$ 0.166 & 0.0692 & 0.9379 & \textbf{5.81} & 38.30\% (18/47) & 2.59 & 6.98 \\
 \bottomrule
 \end{tabular}
 \end{table*}
 
 \subsection{Source Calibration Audit, Expanded Baselines \& Time-in-Alarm Analysis}
-Auditing the initial CHB-MIT source checkpoint (\texttt{best\_model.pt}) revealed severe positive logit bias on CHB-MIT validation (FPR = 0.990 at $\tau=0.50$), yielding 0.5069 macro AUROC on Siena. Training a calibrated source model with stratified background sampling across the 17 training cases raised CHB-MIT validation AUROC to \textbf{0.8508} (AUPRC 0.6078, Balanced Acc 0.7777, $\tau_{\text{val}}=0.4406$). Table~\ref{tab:benchmark} summarizes the 14-patient evaluation across 13 configurations (12 comparisons against Frozen).
+Auditing the initial CHB-MIT source checkpoint (\texttt{best\_model.pt}) revealed severe positive logit bias on CHB-MIT validation (FPR = 0.990 at $\tau=0.50$), yielding 0.5069 macro AUROC on Siena. Training a calibrated source model raised CHB-MIT validation AUROC to \textbf{0.8508} (AUPRC 0.6078, $\tau_{\text{val}}=0.4406$). Table~\ref{tab:benchmark} summarizes the 14-patient evaluation across 14 comparisons against Frozen ($\tau=0.50$).
 
-Paired Wilcoxon tests ($N=14$) with Holm--Bonferroni correction ($m=12$) and rank-biserial effect sizes ($r$) show: (1) TENT lowered AUROC ($p=0.0085$, $p_{\text{holm}}=0.068, r=-0.77$), while SHOT collapsed to 0.5155 AUROC ($p_{\text{holm}}=0.0073, r=-0.94$). (2) Interictal Time-in-Alarm (TIA~\%) resolves a key merging artifact in FA/hr: although SHOT (1.38~FA/hr) and Quality+Entropy (3.18~FA/hr) appear low in FA/hr, they remain in alarm for \textbf{34.69\%} and \textbf{34.75\%} of interictal time due to long merged false-positive runs (Fig.~\ref{fig:event_metrics}). By contrast, Full 5-Gate reduces TIA~\% by \textbf{7.8$\times$} (45.46\% to \textbf{5.81\%}; macro 6.21\%, 95\% CI $[2.25\%, 11.05\%]$; $p_{\text{holm}}=0.0015, r=-1.00$), alongside 8~s persistence (Fig.~\ref{fig:temporal_persistence}). (3) Full 5-Gate halves AUPRC (0.1458 to 0.0692) and reduces sensitivity to 48.94\%, whereas Full 5-Gate+Fisher ($\lambda=200$) preserves 97.87\% sensitivity and reaches 0.7433 AUROC ($+0.0029$ over Frozen, $p=0.078, p_{\text{holm}}=0.314, r=+0.54$) without curbing FA/hr (39.70).
+Paired Wilcoxon tests ($N=14$) with Holm--Bonferroni correction ($m=12$ streaming/gated comparisons vs. Frozen) and rank-biserial effect sizes ($r$) show: (1) TENT lowered AUROC ($p=0.0085, p_{\text{holm}}=0.068, r=-0.77$; mean latency 87.51~s vs. 42.95~s for Frozen), while in fixed \texttt{eval()} mode EATA preserved AUROC (0.7392, $p_{\text{holm}}=1.00$; latency 42.21~s) and unanchored SAR collapsed (0.4934 AUROC, $p_{\text{holm}}=0.0044, r=-0.96$; 31.91\% sensitivity) alongside SHOT (0.5155, $p_{\text{holm}}=0.0073, r=-0.94$). (2) Interictal Time-in-Alarm (TIA~\%) exposes a merging artifact in FA/hr: SHOT (1.38~FA/hr) and Quality+Entropy (3.18~FA/hr) remain in alarm for \textbf{34.69\%} and \textbf{34.75\%} of interictal time due to long merged runs (whereas Fig.~\ref{fig:event_metrics} shows the original-checkpoint Pareto ablation and Fig.~\ref{fig:temporal_persistence} shows Frozen 8~s persistence on 4 patients). By contrast, Full 5-Gate reduces TIA~\% by \textbf{7.8$\times$} (45.46\% to \textbf{5.81\%}; macro 6.21\%, 95\% CI $[2.25\%, 11.05\%]$; $p_{\text{holm}}=0.0015, r=-1.00$; latency 18.40~s). (3) Crucially, when Frozen is thresholded post-hoc to match 5.81\% pooled TIA ($\tau=0.9901$), it achieves \textbf{72.34\% sensitivity (34/47)} versus Full 5-Gate's \textbf{48.94\% (23/47)}, though Full 5-Gate yields $3.9\times$ fewer merged false alarms (4.85 vs. 19.09~FA/hr). Full 5-Gate+Fisher ($\lambda=200$) reaches 0.7433 AUROC ($+0.0029$, $p=0.078, p_{\text{holm}}=0.392, r=+0.54$) without curbing FA/hr (39.70).
 
 \begin{table}[t]
 \centering
@@ -415,7 +417,7 @@ Fisher Anchor $\lambda$ & 200.0 & Published EATA default~\cite{niu2022efficient}
 \subsection{Calibrated Gate-Wise Ablation \& 14-Patient Prequential Harm Audit}
 Evaluating configurations A0--A7 on a 6-patient Siena subset (PN00, PN05, PN06, PN09, PN12, PN16; 22 seizures, 45.21~hours) isolates the sensitivity trade-off: Quality gating alone (A2) fails (0.5542 AUROC, 50\% sensitivity). Adding the Shannon entropy margin (A3) restores AUROC to 0.7049, retains \textbf{81.82\% sensitivity (18/22)}, and cuts false alarms to \textbf{3.68~FA/hr}. At $\eta=10^{-4}$, divergence and drift bounds (A4/A5) act as non-binding guardrails. Adding the prevalence upper bound (A6) eliminates residual positive over-prediction (specificity 0.6657 to 0.9257) at the cost of sensitivity (63.64\%), and rollback (A7, 7 rollbacks) lowers FA/hr to 6.92.
 
-Expanding the offline counterfactual audit to \textbf{all 14 Siena patients} (31,714 sampled candidates, every 4th window, $H=5$ horizon; Fig.~\ref{fig:harm_audit} shows 4-patient horizon sensitivity) defined a candidate update $\theta_t^*$ as harmful iff $\Delta\mathcal{L} = \frac{1}{H}\sum_{k=1}^H [\ell(\theta_t^*; X_{t+k}, y_{t+k}) - \ell(\theta_t; X_{t+k}, y_{t+k})] > 0$. Across all 31,714 candidates (2,604 harmful, 8.21\% base rate; 29,110 non-harmful, 91.79\% base rate), the 5-gate cascade rejected \textbf{97.35\% of harmful updates} (2,535/2,604 TN; 69 FP), \textbf{93.48\% of non-harmful updates} (27,213/29,110 FN), and \textbf{93.80\% of all candidates} (accepting 1,966 = 6.20\%). Although accepted updates had a lower harmful share (3.51\% vs. 8.21\% base rate; 96.49\% precision vs. 91.79\% base rate), a matched-acceptance-rate random gate rejecting 93.80\% uniformly would already block 93.80\% of harmful updates. At the patient level ($N=14$), macro harmful rejection (91.06\%, 95\% CI $[83.91\%, 96.45\%]$) does not significantly exceed macro non-harmful rejection (90.54\% $[87.07\%, 93.60\%]$; paired difference $+0.52$~pp $[-8.41, +8.17]$) or the matched random baseline (91.53\% $[88.68\%, 94.02\%]$; difference $-0.47$~pp $[-8.94, +6.53]$). Thus, high aggregate harm rejection in EEG TTA is largely driven by aggressive overall update suppression rather than selective harm discrimination.
+Expanding the offline counterfactual audit to \textbf{all 14 Siena patients} (31,714 sampled candidates, every 4th window, $H=5$ horizon; Fig.~\ref{fig:harm_audit} shows 4-patient horizon sensitivity) defined a candidate update $\theta_t^*$ as harmful iff $\Delta\mathcal{L} = \frac{1}{H}\sum_{k=1}^H [\ell(\theta_t^*; X_{t+k}, y_{t+k}) - \ell(\theta_t; X_{t+k}, y_{t+k})] > 0$. Across 31,714 candidates (2,604 harmful, 8.21\% base rate; 29,110 non-harmful, 91.79\% base rate), the 5-gate cascade rejected \textbf{97.35\% of harmful updates} (2,535/2,604 TN; 69 FP), \textbf{93.48\% of non-harmful updates} (27,213/29,110 FN), and \textbf{93.80\% of all candidates} (1,966 accepted). Paired 95\% CIs were computed via 5,000 patient-level bootstrap resamples ($N=14$). At the patient level, macro harmful rejection (91.06\% $[83.91\%, 96.45\%]$) yields a paired difference of $+0.52$~pp $[-8.41, +8.17]$ over non-harmful rejection (90.54\%) and $-0.47$~pp $[-8.94, +6.53]$ over a matched random gate (91.53\%); thus, \textbf{we found no clear patient-level evidence of selectivity}. Pooled ($+3.55$~pp) and macro ($-0.47$~pp) results differ because high-volume patients with frequent harmful updates (e.g., PN01: 1,083 harmful, 99.17\% blocked) dominate pooled counts, whereas smaller-count patients (e.g., PN09: 58.82\%) lower the unweighted macro mean.
 
 \subsection{Exploratory Selection Disclosure \& Code/Data Availability}
 While Siena labels were never used for gradient updates or $\tau_{\text{val}}=0.4406$, the 5-gate thresholds and 6-patient ablation subset were iterated alongside Siena evaluation; therefore, the 14-patient comparison should be interpreted as exploratory rather than a locked prospective holdout. Source code, scripts, and patient-wise CSVs are available at \url{https://github.com/Vashisht-Singh/eeg-reliability-gated-tta}. CHB-MIT and Siena datasets are publicly available on PhysioNet~\cite{shoeb2009application, detti2020dataset}.
@@ -445,7 +447,7 @@ A7: Full w/ RB & 0.6947 & \textbf{0.9328} & 59.09\% & 6.92 & 9.47 \\
 \section{Discussion, Limitations \& Edge Viability}
 
 \subsection{Safety Gating vs. Clinical Deployment Readiness}
-A critical takeaway from evaluating all 14 Siena patients across 13 configurations is that our framework must be positioned as a \textbf{reliability and false-alarm control mechanism}, not a method that improves seizure discrimination over the frozen source model. Unanchored 5-gate adaptation cuts false alarms $8.1\times$ (39.19 to 4.85~FA/hr) with 97.35\% counterfactual harm rejection, yet its 48.94\% event sensitivity (23/47) is \textbf{clinically insufficient} for standalone seizure monitoring, where missed seizures carry severe patient risk. Conversely, \texttt{E8\_ProposedFull\_Fisher} retains full 97.87\% sensitivity and achieves the highest macro AUROC (0.7433), but without reducing false alarms (39.70~FA/hr). Future work must break this plasticity-stability trade-off using non-entropy-collapsing objectives (e.g., prototype alignment or weak clinician feedback).
+Evaluating all 14 Siena patients across 15 configurations shows that our framework must be positioned as a \textbf{reliability and false-alarm control mechanism}, not a method that improves seizure discrimination over the frozen source model. Full 5-Gate adaptation cuts false alarms $8.1\times$ (39.19 to 4.85~FA/hr) and TIA $7.8\times$ (45.46\% to 5.81\%), blocking 97.35\% of harmful updates alongside 93.48\% of non-harmful updates, yet its 48.94\% event sensitivity (23/47) is \textbf{clinically insufficient} for standalone seizure monitoring and is outperformed at matched 5.81\% TIA by a post-hoc Frozen threshold ($\tau=0.9901$, 72.34\% sensitivity). Conversely, Full 5-Gate+Fisher retains 97.87\% sensitivity and 0.7433 AUROC without reducing false alarms (39.70~FA/hr). Future work should test locked settings on an untouched external dataset.
 
 \subsection{Edge Hardware \& Latency Decomposition}
 Benchmarked on an edge-tier \textbf{NVIDIA GeForce GTX 1650 (4096~MiB VRAM)}, peak VRAM stays at 20.6~MB ($<0.6\%$ capacity). Batched frozen inference runs at 6,575.5 windows/sec, buffered preprocessing runs at 210.4 windows/sec, and online gated adaptation runs at 34.8--45.7 windows/sec ($>130\times$ real-time at a 4.0~s stride). We emphasize that computational throughput ($<30$~ms/window) is distinct from clinical event latency (18.40~s--42.95~s), which is governed by electrographic seizure evolution and window stride.
@@ -455,7 +457,7 @@ Benchmarked on an edge-tier \textbf{NVIDIA GeForce GTX 1650 (4096~MiB VRAM)}, pe
 % ============================================================================
 \section{Conclusion}
 
-We evaluated reliability-gated test-time adaptation across the complete 14-patient, 41-recording, 141.02-hour Siena Scalp EEG dataset (47 seizures). Across 12 comparisons against the calibrated Frozen source model, unconstrained TENT degraded AUROC ($p=0.0085, p_{\text{holm}}=0.068$) and SHOT collapsed ($p_{\text{holm}}=0.0073$, 38.30\% sensitivity). The Full 5-Gate model reduced interictal time-in-alarm $7.8\times$ (45.46\% to 5.81\%, $p_{\text{holm}}=0.0015$), but at a clinically insufficient 48.94\% event sensitivity, whereas Fisher anchoring preserved 97.87\% sensitivity and 0.7433 AUROC without curbing false alarms. Crucially, comparing 97.35\% harmful-update rejection against 93.48\% non-harmful rejection and a matched 93.80\% random baseline reveals no significant patient-level selectivity ($-0.47$~pp, 95\% CI $[-8.94, +6.53]$), demonstrating why aggregate harm rejection can mislead in EEG TTA.
+We evaluated reliability-gated TTA across the complete 14-patient, 41-recording, 141.02-hour Siena Scalp EEG dataset (47 seizures). Across 14 comparisons against the calibrated Frozen source model, unconstrained TENT lowered AUROC ($p=0.0085, p_{\text{holm}}=0.068$), while unanchored SAR (0.4934, $p_{\text{holm}}=0.0044$) and SHOT (0.5155, $p_{\text{holm}}=0.0073$) collapsed. Full 5-Gate reduced interictal TIA $7.8\times$ (45.46\% to 5.81\%, $p_{\text{holm}}=0.0015$), but at a clinically insufficient 48.94\% sensitivity (worse than post-hoc TIA-matched Frozen at 72.34\%), whereas Fisher anchoring preserved 97.87\% sensitivity and 0.7433 AUROC without curbing false alarms. Comparing 97.35\% harmful rejection against 93.48\% non-harmful rejection yields no clear patient-level selectivity over a matched 93.80\% random gate ($-0.47$~pp $[-8.94, +6.53]$), demonstrating how aggregate harm rejection and merged FA/hr can mislead in EEG TTA.
 
 % ============================================================================
 % REFERENCES

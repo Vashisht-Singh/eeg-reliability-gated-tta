@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tests Passing](https://img.shields.io/badge/Tests-26%2F26%20Passed-brightgreen.svg)]()
 [![Paper: IEEEtran](https://img.shields.io/badge/Paper-8%20Pages%20(IEEE%20Format)-purple.svg)]()
-[![Harmful Rejection Accuracy](https://img.shields.io/badge/Harm%20Rejection%20Accuracy-100.0%25-success.svg)]()
+[![Harmful Rejection](https://img.shields.io/badge/Harm%20Rejection%20(Pooled)-97.35%25-blue.svg)]()
 
 > **M.Tech CSE Dissertation & Scopus/IEEE Publication Research Repository**  
 > **Author:** Vashisht Singh  
@@ -244,35 +244,26 @@ Every hyperparameter in the framework was selected based on electrophysiological
 
 ## 7. Empirical Results & Counterfactual Harm Analysis
 
-### 1. Cross-Dataset Performance Benchmark
-Evaluated across 500 chronological streaming target windows on Siena transferred from CHB-MIT:
+### 1. Complete 14-Patient Siena Cohort Benchmark
+Evaluated across **all 14 Siena patients** (41 EDF recordings, 141.02 hours, 126,905 non-overlapping 4.0 s windows, 47 clinical seizures) with strict patient-wise resets:
 
-| Method | Adaptation Type | Event Sensitivity | False Alarms / Hour | Mean Latency | Adaptation Stability |
-| :--- | :---: | :---: | :---: | :---: | :--- |
-| **E0: Frozen Source** | No Adaptation | 100.0% | 7.20 FA/h | 0.00 s | Static Baseline |
-| **E1: TENT Baseline** | Unconstrained Entropy | 100.0% | 7.20 FA/h | 0.00 s | Unstable (Updated 500/500 windows blindly) |
-| **E2: EATA Baseline** | Fisher + Entropy Gate | 100.0% | 7.20 FA/h | 0.00 s | Vulnerable to physiological transients |
-| **E3: SAR Baseline** | SAM Sharpness Min. | 100.0% | 7.20 FA/h | 0.00 s | Partial filtering; parameter drift persists |
-| **E8: Proposed Method** | **Multi-Signal Reliability Gate** | **100.0%** | **7.20 FA/h** | **0.00 s** | **Guaranteed Stability (347 harmful blocked, 0 leaked)** |
+| Method ($N=14$ Patients) | Macro AUROC | AUPRC | Win. Spec. | Pooled TIA (%) | Event Sens. | Pooled FA/hr | Upd. Rate |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **Frozen Calibrated ($\tau=0.50$)** | **0.7404** | **0.1458** | 0.5898 | 45.46% | **97.87% (46/47)** | 39.19 | 0.00% |
+| **Frozen ($\tau=0.9901$, post-hoc matched TIA)** | **0.7404** | **0.1458** | **0.9563** | 5.81% | 72.34% (34/47) | 19.09 | 0.00% |
+| **TENT** (ICLR 2021) | 0.6341 | 0.0839 | 0.6451 | 33.38% | 95.74% (45/47) | 38.15 | 100.0% |
+| **EATA** (ICML 2022, `eval()` fixed) | 0.7392 | 0.1424 | 0.5910 | 45.49% | **97.87% (46/47)** | 37.57 | 37.90% |
+| **SAR** (ICLR 2023, `eval()` fixed) | 0.4934 | 0.0221 | 0.7038 | 33.17% | 31.91% (15/47) | 1.63 | 98.97% |
+| **T3A** (NeurIPS 2021) | 0.7354 | 0.1409 | 0.6108 | 43.39% | **97.87% (46/47)** | 40.77 | 100.0% |
+| **SHOT** (ICML 2020) | 0.5155 | 0.0240 | 0.6456 | 34.69% | 38.30% (18/47) | **1.38** | 100.0% |
+| **CoTTA** (CVPR 2022) | 0.7396 | 0.1456 | 0.5906 | 45.52% | **97.87% (46/47)** | 38.72 | 100.0% |
+| **Quality+Entropy** (`[0.10, 0.45]`) | 0.6818 | 0.0636 | 0.6514 | 34.75% | 61.70% (29/47) | 3.18 | 5.91% |
+| **Full 5-Gate+Fisher** ($\lambda=200$) | **0.7433** | **0.1469** | 0.6235 | 42.56% | **97.87% (46/47)** | 39.70 | 10.33% |
+| **Full 5-Gate (Proposed)** | 0.6542 | 0.0692 | **0.9379** | **5.81%** | 48.94% (23/47) | 4.85 | 6.98% |
 
-```
-                       COUNTERFACTUAL HARM REJECTION
-                       
-                   [ 500 Streaming Target Windows ]
-                                  |
-                 +----------------+----------------+
-                 |                                 |
-                 v                                 v
-        [ 27 Accepted Updates ]          [ 473 Rejected Updates ]
-        - 27 Beneficial Updates          - 347 Harmful Blocked (100.0%)
-        - 0 Harmful Leaked (0.0%)        - 126 Conservative Rejections
-                 |
-        [ 4 Rollbacks Triggered ]
-        - Instabilities Restored
-```
-
-### 2. Counterfactual Harm Prevention Analysis
-To definitively prove our contribution, we performed a counterfactual harm evaluation: for every incoming candidate update, we measured the downstream impact of applying the gradient step versus suppressing it.
+### 2. 14-Patient Counterfactual Harm Audit ($31,714$ Sampled Candidates, $H=5$)
+- **Pooled:** `97.35%` harmful updates blocked (`2,535/2,604`), `93.48%` non-harmful updates blocked (`27,213/29,110`), `93.80%` overall rejection (`6.20%` accepted).
+- **Patient-level macro ($N=14$):** `91.06% [83.91%, 96.45%]` harmful rejection vs. `91.53% [88.68%, 94.02%]` matched random baseline (`-0.47 pp [-8.94, +6.53]`), showing no clear patient-level evidence of selectivity.
 
 - **Total Candidate Updates Evaluated:** 500 streaming windows
 - **Harmful Candidate Updates Identified:** 347 updates
