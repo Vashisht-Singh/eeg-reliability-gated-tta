@@ -1,2 +1,2 @@
-total,accepted,quality,entropy_low,entropy_high,divergence,drift,prevalence,other
-19213,1347,0,0,0,0,0,0,0
+total,accepted,quality,entropy_low,entropy_high,divergence,drift,prevalence_low,prevalence_high,bias_only_upd_pct
+19213,1347,2257,16489,585,0,0,0,764,8.32118513848942

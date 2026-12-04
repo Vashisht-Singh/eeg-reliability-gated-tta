@@ -191,15 +191,15 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 </div>
 
 <div class="abstract-box">
-    <span class="abstract-title">Abstract&mdash;</span>Unsupervised test-time adaptation (TTA) is widely proposed to adapt seizure detectors across hospitals without target labels, yet its behavior under extreme class imbalance (&lt;1% seizure prevalence) is rarely audited rigorously. We audit a predict-first, five-gate TTA framework transferring from pediatric CHB-MIT (24 cases, 23 subjects, 256 Hz) to the complete Siena Scalp EEG cohort (14 patients, 41 recordings, 141.02 h, 126,905 4-s windows, 47 seizures) across 18 configurations (\\(m=14\\) Holm-corrected comparisons against a calibrated Frozen source model). Three findings emerge. First, simple label-free thresholding outperforms complex gating: an online 95th-percentile threshold (<code>OnlineQuantile 5%</code>) achieves 82.98% event sensitivity at 6.04% pooled interictal time-in-alarm (TIA) and 0.7404 AUROC, whereas the Full 5-Gate model drops to 48.94% sensitivity at 5.81% TIA (and a post-hoc TIA-matched Frozen threshold achieves 72.34%). Second, adding a Fisher anchor (\\(\\lambda=200\\)) preserves 97.87% sensitivity and 0.7433 AUROC, but without reducing false alarms (39.70 FA/hr). Third, an offline counterfactual audit across 31,714 candidates shows that 97.35% pooled harm rejection coincides with 93.48% non-harmful rejection and shows no clear patient-level selectivity over a matched 93.80% random gate (&minus;0.47 pp, 95% CI [&minus;8.94, +6.53]). Together, these results expose how aggregate harm rejection and merged FA/hr can mislead in cross-site EEG TTA.
+    <span class="abstract-title">Abstract&mdash;</span>Unsupervised test-time adaptation (TTA) is widely proposed to adapt seizure detectors across hospitals without target labels, yet its behavior under extreme class imbalance (&lt;1% seizure prevalence) is rarely audited rigorously. We audit a predict-first, five-gate TTA framework transferring from pediatric CHB-MIT (24 cases, 23 subjects, 256 Hz) to the complete Siena Scalp EEG cohort (14 patients, 41 recordings, 141.02 h, 126,905 4-s windows, 47 seizures) across 18 configurations (\\(m=14\\) Holm-corrected comparisons against a calibrated Frozen source model). Four findings emerge. First, simple label-free thresholding outperforms complex gating on sensitivity: an online 95th-percentile threshold (<code>OnlineQuantile 5%</code>) achieves 82.98% event sensitivity at 6.04% pooled interictal time-in-alarm (TIA) and 0.7404 AUROC, whereas the Full 5-Gate model drops to 48.94% sensitivity at 5.81% TIA (and a post-hoc TIA-matched Frozen threshold achieves 72.34%), though <code>OnlineQuantile 5%</code> triggers 6.0&times; more discrete false alarms (28.95 vs. 4.85 FA/hr). Second, adding an L2-SP anchor (\\(\\lambda=200\\)) preserves 97.87% sensitivity and 0.7433 AUROC, without reducing false alarms (39.70 FA/hr). Third, per-gate diagnostics show entropy-low filtering blocks 85.8% of windows while BatchNorm rescaling shifts logits by &minus;1.63 to &minus;2.86, whereas 1-parameter <code>BiasOnly TTA</code> (8.32% updates) stays at 44.97% TIA. Fourth, an offline counterfactual audit across 31,714 candidates shows that 97.35% pooled harm rejection coincides with 93.48% non-harmful rejection and no clear patient-level selectivity over a matched 93.80% random gate (&minus;0.47 pp, 95% CI [&minus;8.94, +6.53]). Together, these results expose how aggregate harm rejection and merged FA/hr can mislead in cross-site EEG TTA.
     <div class="keywords"><strong>Index Terms&mdash;</strong>Electroencephalography (EEG), Epileptic Seizure Detection, Test-Time Adaptation (TTA), Negative-Results Audit, Time-in-Alarm, Reliability Gating.</div>
 </div>
 
 <div class="columns">
 
 <h2>I. Introduction</h2>
-<p>Epilepsy is one of the most widespread chronic neurological disorders globally, afflicting more than 50 million individuals across all age brackets [1]. It is characterized by recurrent, unprovoked epileptic seizures caused by excessive, synchronous neuronal discharges in the cerebral cortex. In modern neurology, continuous scalp electroencephalography (cEEG) monitoring in Intensive Care Units (ICUs) and Epilepsy Monitoring Units (EMUs) represents the clinical gold standard for diagnosing non-convulsive status epilepticus (NCSE), localizing epileptogenic zones, and guiding pharmacotherapy [2], [3].</p>
-<p>However, visual inspection of continuous, multi-channel EEG recordings spanning several days is an arduous, mentally exhausting endeavor. Experienced clinical neurophysiologists require substantial time to review a single 24-hour recording, and inter-rater agreement rates between board-certified encephalographers frequently fall below 80% [5], [6]. Consequently, developing robust, automated machine learning systems for real-time seizure detection has become an imperative research frontier in biomedical engineering [8], [9], [10].</p>
+<p>Epilepsy is one of the most widespread chronic neurological disorders globally, afflicting more than 50 million individuals across all age brackets [1], [44]. It is characterized by recurrent, unprovoked epileptic seizures caused by excessive, synchronous neuronal discharges in the cerebral cortex. In modern neurology, continuous scalp electroencephalography (cEEG) monitoring in Intensive Care Units (ICUs) and Epilepsy Monitoring Units (EMUs) represents the clinical gold standard for diagnosing non-convulsive status epilepticus (NCSE), localizing epileptogenic zones, and guiding pharmacotherapy [2], [3].</p>
+<p>However, visual inspection of continuous, multi-channel EEG recordings spanning several days is an arduous, mentally exhausting endeavor. Experienced clinical neurophysiologists require substantial time to review a single 24-hour recording, and inter-rater agreement on ICU EEG seizure and periodic discharge identification remains moderate (\\(\\kappa \\approx 0.58\\)) [45]. Consequently, developing robust, automated machine learning systems for real-time seizure detection has become an imperative research frontier in biomedical engineering [8], [9], [10].</p>
 <p>In recent years, deep neural networks&mdash;predominantly Convolutional Neural Networks (CNNs) [8], [11], [12], Recurrent Neural Networks (RNNs) [10], Transformer architectures [17], and temporal-spectral fusion networks [14], [16]&mdash;have demonstrated high sensitivity and specificity in automated seizure identification. However, the overwhelming majority of these deep learning models are evaluated under closed-world, intra-dataset cross-validation schemes. When deployed across differing clinical centers, these models suffer catastrophic performance degradation [13], [15], [18], [24]. This cross-center generalization deficit is driven by multi-modal distribution shifts:</p>
 <p class="no-indent">1) <em>Montage &amp; Spatial Geometry Shifts:</em> Different clinical recording centers deploy heterogeneous montage topologies, including unipolar referential derivations (e.g., earlobe A1-A2, linked-ears, or vertex Cz references), common average reference (CAR), or bipolar chains [4], [19]. Models trained on one spatial geometry fail to interpret another.</p>
 <p class="no-indent">2) <em>Digitizer Sampling Rate Discrepancies:</em> Acquisition digitizers operate across disparate sampling frequencies (e.g., 256 Hz in CHB-MIT versus 512 Hz in Siena), introducing temporal resolution and spectral aliasing discrepancies [6], [7].</p>
@@ -208,9 +208,9 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 <p class="no-indent">5) <em>Paucity of Seizure Activity:</em> Seizure events comprise less than 1.5% of continuous recording time, yielding acute class imbalance exceeding 1:75 [6], [13].</p>
 <p>To bridge domain shifts without requiring laborious manual annotation in the target domain, Unsupervised Domain Adaptation (UDA) has been explored [20], [21], [22], [23]. However, institutional privacy policies and regulatory constraints (e.g., HIPAA and GDPR) restrict centralized access to historical patient recordings, motivating source-free adaptation methods that operate locally on unlabeled target streams.</p>
 <p>This operational bottleneck has motivated the emergence of <strong>Test-Time Adaptation (TTA)</strong> [27], [28], [29]. TTA algorithms adapt a pre-trained source model online using only streaming, unlabeled target data at test time, without revisiting source data. Landmark vision methods such as TENT [27], EATA [28], SAR [29], SHOT [30], T3A [31], and CoTTA [32] adapt normalization layers or prototype representations by minimizing prediction entropy.</p>
-<p>Recently, preliminary efforts have explored TTA in biomedical signals: Feng et al. [36] investigated cross-patient seizure detection with auxiliary consistency objectives, and Lee et al. [37] established NeuroAdapt-Bench to evaluate foundation models under EEG distribution shifts. However, as demonstrated by Alfarra et al. [34] and Kim et al. [35], when standard TTA algorithms encounter realistic non-stationary streams, unconstrained adaptation triggers severe degradation. In continuous physiological EEG streams, unconstrained entropy minimization causes the model to rapidly overfit to the overwhelming majority class (interictal background), precipitating <strong>catastrophic class collapse</strong> where seizures are completely ignored. Furthermore, non-epileptic artifacts (e.g., chewing, eye blinks, electrode motion) generate misleading gradient updates, corrupting normalization statistics and precipitating runaway divergence.</p>
+<p>Recently, preliminary efforts have explored TTA in biomedical signals: Feng et al. [36] investigated cross-patient seizure detection with auxiliary consistency objectives, and Lee et al. [37] established NeuroAdapt-Bench to evaluate foundation models under EEG distribution shifts. However, as demonstrated by Alfarra et al. [34] and Kim et al. [35], when standard TTA algorithms encounter realistic non-stationary streams, unconstrained adaptation can trigger degradation. In continuous physiological EEG streams, unconstrained entropy minimization can overfit to the majority interictal class or collapse on individual patients, while non-epileptic artifacts generate noisy gradient updates.</p>
 <p>As established empirically by Zhang et al. [41] in continual TTA (GAIN) and Wang et al. [42] in episodic TTA, aggregate cohort metrics can conceal case-level degradation, motivating explicit update filtering and rollback mechanisms. Furthermore, Han et al. [40] examined predict-then-evaluate ordering and overlapping-label feedback in time-series forecasting, motivating an operationally decoupled verification layer.</p>
-<p>To investigate these vulnerabilities, this paper evaluates a <strong>Seizure-Aware Reliability-Gated Test-Time Adaptation framework</strong> (illustrated per-patient in Fig. 1). By decoupling inference from adaptation via a Predict-First protocol, filtering candidate updates through five safety gates, and providing an operationally decoupled rollback manager, we characterize both false-alarm suppression and the resulting sensitivity and harm-rejection trade-offs in cross-dataset EEG seizure detection.</p>
+<p>To investigate these vulnerabilities, this paper evaluates a <strong>Seizure-Aware Reliability-Gated Test-Time Adaptation framework</strong> (illustrated per-patient in Fig. 1). By decoupling inference from adaptation via a Predict-First protocol, filtering candidate updates through five safety gates, and providing an operationally decoupled rollback manager, we characterize both false-alarm suppression and the resulting sensitivity and harm-rejection trade-offs in cross-dataset EEG seizure detection. The major contributions are: (1) a causal 18-channel bipolar pipeline and Predict-First five-gate framework; (2) exposing merged FA/hr artifacts and showing label-free <code>OnlineQuantile 5%</code> beats 5-gate TTA by +34.0 pp sensitivity at ~6% TIA (while disclosing its 6.0&times; FA/hr trade-off); (3) mechanism diagnostics and a 14-patient counterfactual harm audit (31,714 candidates) showing no patient-level selectivity over a matched random gate; and (4) real-time feasibility on an NVIDIA GTX 1650 (20.6 MB VRAM, &gt;130&times; real-time).</p>
 
 <h2>II. Related Work &amp; Literature Taxonomy</h2>
 <h3>A. Automated EEG Seizure Detection &amp; Cross-Center Deficits</h3>
@@ -232,6 +232,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 </div>
 
 <div class="span-full">
+<div class="caption"><strong>TABLE I:</strong> Comprehensive Taxonomy of Related Work and Comparative Gap Analysis.</div>
 <table>
     <thead>
         <tr>
@@ -390,7 +391,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
             <td>HA Metric</td>
         </tr>
         <tr style="font-weight: bold; background-color: #f1f5f9;">
-            <td style="text-align: left;">Proposed Framework (Ours)</td>
+            <td style="text-align: left;">Audited Framework</td>
             <td>CHB-MIT &rarr; Siena (14 Patients)</td>
             <td>18-Ch Standard Double-Banana (M)</td>
             <td>Predict-First Reliability-Gated TTA</td>
@@ -400,7 +401,6 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
         </tr>
     </tbody>
 </table>
-<div class="caption"><strong>TABLE I:</strong> Comprehensive Taxonomy of Related Work and Comparative Gap Analysis.</div>
 </div>
 
 <div class="columns">
@@ -418,22 +418,22 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 &bull; <em>Right Temporal:</em> FP2-F8, F8-T8, T8-P8, P8-O2<br>
 &bull; <em>Central Midline:</em> FZ-CZ, CZ-PZ</p>
 <p class="no-indent">For any raw recording containing \\(N\\) electrode channels \\(x_{\\text{raw}}(t) \\in \\mathbb{R}^N\\), the standardized 18-channel signal \\(x_{18}(t) \\in \\mathbb{R}^{18}\\) is obtained via matrix multiplication:</p>
-<p class="no-indent" style="text-align: center;">\\[x_{18}(t) = M \\cdot x_{\\text{raw}}(t)\\]</p>
+<div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0;"><span></span><span>\\[x_{18}(t) = M \\cdot x_{\\text{raw}}(t)\\]</span><span>(1)</span></div>
 <p class="no-indent">where \\(M \\in \\mathbb{R}^{18 \\times N}\\) is a sparse linear derivation matrix with elements:</p>
-<p class="no-indent" style="text-align: center;">\\[M_{i, j} = \\begin{cases} +1, &amp; \\text{if channel } j \\text{ is the anode of bipolar pair } i \\\\ -1, &amp; \\text{if channel } j \\text{ is the cathode of bipolar pair } i \\\\ 0, &amp; \\text{otherwise} \\end{cases}\\]</p>
+<div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0;"><span></span><span>\\[M_{i, j} = \\begin{cases} +1, &amp; \\text{if channel } j \\text{ is the anode of bipolar pair } i \\\\ -1, &amp; \\text{if channel } j \\text{ is the cathode of bipolar pair } i \\\\ 0, &amp; \\text{otherwise} \\end{cases}\\]</span><span>(2)</span></div>
 <p>For Siena referential channels \\(V_{\\text{electrode}} - V_{\\text{ref}}\\), subtracting the cathode unipolar channel from the anode unipolar channel eliminates the common reference perfectly: \\((V_{\\text{anode}} - V_{\\text{ref}}) - (V_{\\text{cathode}} - V_{\\text{ref}}) = V_{\\text{anode}} - V_{\\text{cathode}}\\). Crucially, standard CHB-MIT recordings already store bipolar derivations (<code>FP1-F7</code>, &hellip;, <code>CZ-PZ</code>) and are mapped directly via identity weights (\\(+1.0\\)) without double-subtraction, while CS2-referenced files (<code>chb12_27</code>) and referential files (<code>chb12_28/29</code>) use pairwise subtraction. Nomenclature equivalence between 10-20 and modified systems is resolved bijectively (\\(T3 \\equiv T7, T4 \\equiv T8, T5 \\equiv P7, T6 \\equiv P8\\)), yielding 41/41 compatible Siena recordings.</p>
 
 <h3>C. Causal Polyphase Decimation and Preprocessing</h3>
 <p>To guarantee zero future temporal leakage in streaming deployment, all non-causal operations (e.g., zero-phase bidirectional <code>filtfilt</code>) are strictly avoided. The filtering transfer function is restricted to causal linear time-invariant forms:</p>
-<p class="no-indent" style="text-align: center;">\\[y[n] = \\sum_{k=0}^{P} b[k] x[n-k] - \\sum_{m=1}^{Q} a[m] y[n-m]\\]</p>
+<div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0;"><span></span><span>\\[y[n] = \\sum_{k=0}^{P} b[k] x[n-k] - \\sum_{m=1}^{Q} a[m] y[n-m]\\]</span><span>(3)</span></div>
 <p>Every streaming window is conditioned through:</p>
 <p class="no-indent">1) <em>Causal Butterworth Bandpass:</em> 4th-order IIR bandpass filter (0.5&ndash;45.0 Hz) implemented via Second-Order Sections (SOS) to ensure numerical stability.</p>
 <p class="no-indent">2) <em>Power-Line Notch Filter:</em> 2nd-order IIR notch filter centered at 60.0 Hz (CHB-MIT) or 50.0 Hz (Siena) with quality factor \\(Q = 30\\).</p>
 <p class="no-indent">3) <em>Anti-Aliased Polyphase Decimation:</em> To match CHB-MIT's target sampling frequency of \\(f_s = 256\\) Hz, Siena signals (\\(f_s = 512\\) Hz) undergo 2:1 polyphase decimation preceded by a 20th-order lowpass FIR anti-aliasing filter with cutoff at 115.2 Hz.</p>
 <p class="no-indent">4) <em>Robust Normalization:</em> Per-window (4.0 s, 1,024 samples) channel-wise scaling using median and interquartile range (\\(\\text{IQR} = Q_{75} - Q_{25}\\), scaled by 1.349), clipped to \\([-10.0, 10.0]\\) after the physical-unit quality check:</p>
-<p class="no-indent" style="text-align: center;">\\[\\tilde{x}_c[n] = \\text{clip}\\left(\\frac{x_c[n] - \\text{median}(x_c)}{\\text{IQR}(x_c) / 1.349 + 10^{-6}}, -10.0, 10.0\\right)\\]</p>
+<div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0;"><span></span><span>\\[\\tilde{x}_c[n] = \\text{clip}\\left(\\frac{x_c[n] - \\text{median}(x_c)}{\\text{IQR}(x_c) / 1.349 + 10^{-6}}, -10.0, 10.0\\right)\\]</span><span>(4)</span></div>
 
-<h2>IV. Proposed Methodology</h2>
+<h2>IV. Audited Methodology: Reliability-Gated TTA</h2>
 <h3>A. Deep Temporal Convolutional Architecture</h3>
 <p>Our neural feature extractor (<code>EEG1DCNN</code>) processes multi-channel EEG windows \\(X \\in \\mathbb{R}^{18 \\times 1024}\\) (4.0 seconds at 256 Hz). It comprises four hierarchical temporal convolution blocks, global average pooling, and a dense classification head:</p>
 <p class="no-indent">&bull; <strong>Stage 1:</strong> \\(\\text{Conv1D}(18 \\rightarrow 32, k=15, s=1, \\text{no bias}) \\rightarrow \\text{BN} \\rightarrow \\text{GELU} \\rightarrow \\text{MaxPool}(2) \\rightarrow \\text{Drop}(0.2)\\)<br>
@@ -444,7 +444,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 <p>The model possesses <strong>286,593 total parameters</strong> (8,640+64+22,528+128+57,344+256+163,840+512+32,896+256+129). All convolutional weights and classification layers remain frozen; only the affine scale (\\(\\gamma\\)) and shift (\\(\\beta\\)) parameters of the four <code>BatchNorm1d</code> layers (<strong>960 parameters</strong>, 0.335% of the network) are adapted during test-time streaming.</p>
 
 <div class="algorithm-box">
-<div class="alg-title">Algorithm 1: Chronological Seizure-Aware Reliability-Gated TTA</div>
+<div class="alg-title">Algorithm 1: Chronological Audited Reliability-Gated TTA</div>
 <strong>Require:</strong> Source model \\(\\theta_{\\text{source}}\\), stream \\(\\{X_t\\}_{t=1}^T\\), learning rate \\(\\eta\\), thresholds \\(\\tau_{\\text{min}}, \\tau_{\\text{max}}, \\gamma, \\delta_{\\text{param}}, \\alpha_{\\text{prior}}, H_{\\text{crit}}, R_{\\text{max}}\\).<br>
 1: Initialize active weights: \\(\\theta_1 \\leftarrow \\theta_{\\text{source}}\\), buffer \\(\\mathcal{B} \\leftarrow [\\theta_{\\text{source}}]\\), \\(r \\leftarrow 0\\)<br>
 2: <strong>for</strong> \\(t = 1, 2, \\dots, T\\) <strong>do</strong><br>
@@ -478,7 +478,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 <h3>C. Multi-Signal Safety Gating Cascade</h3>
 <p>Following the principle of GAIN [41] (<em>"history proposes, gain decides"</em>), a candidate parameter state \\(\\theta_t^*\\) is obtained via gradient descent on Shannon entropy: \\(H(p_t) = -p_t \\log p_t - (1 - p_t) \\log(1 - p_t)\\), \\(\\theta_t^* = \\theta_t - \\eta \\nabla_{\\theta} H(\\sigma(f(X_t; \\theta_t)))\\). The candidate update \\(\\theta_t^*\\) is accepted if and only if all five safety criteria pass:</p>
 <p class="no-indent">1) <em>Signal Quality Gate (Q):</em> Applied <em>prior</em> to robust IQR z-score normalization, in physical units (\\(\\mu\\text{V}\\)):</p>
-<p class="no-indent" style="text-align: center; font-size: 8.2pt;">\\[Q(X_t) = \\mathbb{I}(\\min_c \\text{Var}(X_{t, c}) \\ge 1.0) \\cdot \\mathbb{I}(\\max_{c, n} |X_{t, c}[n]| \\le 500)\\]</p>
+<div style="display:flex; align-items:center; justify-content:space-between; margin:4px 0; font-size:8.2pt;"><span></span><span>\\[Q(X_t) = \\mathbb{I}(\\min_c \\text{Var}(X_{t, c}) \\ge 1.0) \\cdot \\mathbb{I}(\\max_{c, n} |X_{t, c}[n]| \\le 500)\\]</span><span>(5)</span></div>
 <p class="no-indent">Exact order: 18-ch bipolar projection &rarr; causal bandpass (0.5&ndash;45 Hz) &amp; notch &rarr; polyphase 256 Hz &rarr; \\(Q(X_t)\\) check &rarr; median/IQR z-score (clipped to \\([-10, 10]\\)).</p>
 <p class="no-indent">2) <em>Shannon Entropy Margin Filter:</em> Updates are restricted to informative windows: \\(0.10 \\le H(p_t) \\le 0.45\\) nats in the principal calibrated evaluation [28], [39].</p>
 <p class="no-indent">3) <em>Instantaneous Prediction Divergence Bound:</em> Candidate shift must remain within \\(|p_t^* - p_t| \\le 0.05\\).</p>
@@ -503,17 +503,18 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 <p class="no-indent">&bull; <strong>Target Domain: Siena Scalp EEG Database [7]:</strong> Collected at the University of Siena, comprising 41 EDF recordings across 14 adult patients (47 annotated seizures, 512.0 Hz). Summing all 41 EDF headers yields 141.02 hours (matching 126,905 4.0 s windows; PhysioNet's overview informally states ~128 h). Target annotations are accessed solely by post-hoc evaluation scripts.</p>
 
 <h3>B. Baseline Methods &amp; Hyperparameters</h3>
-<p class="no-indent">All gradient-based baselines adapt the 960 BN affine parameters at <code>batch_size=1</code> with Adam (\\(\\eta=10^{-4}\\)). TENT [27] uses standard <code>train()</code> mode; all other methods preserve <code>eval()</code> running statistics: <em>Frozen</em> (\\(\\tau=0.50\\), \\(\\tau_{\\text{val}}=0.4406\\), \\(\\tau=0.90\\), post-hoc target-TIA-matched \\(\\tau=0.9901\\), and <em>Frozen + Output Supp.</em> zeroing \\(p_t \\leftarrow 0\\) when \\(Q(X_t)=0\\)); <em>OnlineQuantile 5%</em> (causal 95th-percentile threshold over 500 windows); <em>EM Label-Shift</em> [43] (500-window causal EM prior re-weighting from \\(\\pi_S=0.50\\)); <em>BiasOnly TTA</em> (1-parameter logit bias); <em>EATA</em> [28]; <em>SAR</em> [29]; <em>T3A</em> [31]; <em>SHOT</em> [30]; <em>CoTTA</em> [32]; and gated variants (Fisher variants add \\(\\mathcal{L}_{\\text{anchor}}=\\lambda\\sum_i(\\theta_i-\\theta_{\\text{source},i})^2\\) with \\(\\lambda=200\\)).</p>
+<p class="no-indent">All gradient-based baselines adapt the 960 BN affine parameters at <code>batch_size=1</code> with Adam (\\(\\eta=10^{-4}\\)). TENT [27] uses standard <code>train()</code> mode; all other methods preserve <code>eval()</code> running statistics: <em>Frozen</em> (\\(\\tau=0.50\\), \\(\\tau_{\\text{val}}=0.4406\\), \\(\\tau=0.90\\), post-hoc target-TIA-matched \\(\\tau=0.9901\\), and <em>Frozen + Output Supp.</em> zeroing \\(p_t \\leftarrow 0\\) when \\(Q(X_t)=0\\)); <em>OnlineQuantile</em> (causal quantile threshold over a 500-window sliding buffer after a 50-window \\(\\tau=0.50\\) warm-up, swept at budgets 1%, 2%, 5%, 10%); <em>EM Label-Shift</em> [43] (500-window causal EM prior re-weighting from \\(\\pi_S=0.50\\)); <em>BiasOnly TTA</em> (1-parameter logit bias); <em>EATA</em> [28]; <em>SAR</em> [29]; <em>T3A</em> [31]; <em>SHOT</em> [30]; <em>CoTTA</em> [32]; and gated variants (L2-SP variants add \\(\\mathcal{L}_{\\text{anchor}}=\\lambda\\sum_i(\\theta_i-\\theta_{\\text{source},i})^2\\) with \\(\\lambda=200\\)).</p>
 
 <h3>C. Clinical Evaluation Metrics</h3>
 <p>We report patient-averaged (macro) AUROC, AUPRC, and Window Specificity, alongside <strong>Pooled Interictal Time-in-Alarm (TIA %)</strong> \\(= 100 \\times \\sum \\text{FP}_{\\text{win}} / \\sum (\\text{FP}_{\\text{win}} + \\text{TN}_{\\text{win}})\\), measured pre-merging across all interictal windows (hence differing from \\(100 \\times (1 - \\text{macro Specificity})\\)). Event alarms merge windows \\(p_t \\ge 0.50\\) within 10.0 s (duration \\(\\ge 4.0\\) s) and match any positive overlap with ground-truth seizures to compute Event Sensitivity, FA/hr, and Mean Latency.</p>
 
 <h2>VI. Complete Siena Cohort Results &amp; Harm Analysis</h2>
 <h3>A. Source Calibration Audit &amp; 14-Patient Cohort Transfer</h3>
-<p>Auditing the initial CHB-MIT checkpoint (<code>best_model.pt</code>) revealed positive logit bias on CHB-MIT validation (FPR = 0.990 at \\(\\tau=0.50\\)), yielding 0.5069 AUROC on Siena. Training a calibrated source model raised CHB-MIT validation AUROC to <strong>0.8508</strong> (AUPRC 0.6078, Balanced Acc 0.7777, \\(\\tau_{\\text{val}}=0.4406\\)). Table II reports all 13 configurations (12 comparisons vs. Frozen) across 14 patients.</p>
+<p>Auditing the initial CHB-MIT checkpoint (<code>best_model.pt</code>) revealed positive logit bias on CHB-MIT validation (FPR = 0.990 at \\(\\tau=0.50\\)), yielding 0.5069 AUROC on Siena. Training a calibrated source model raised CHB-MIT validation AUROC to <strong>0.8508</strong> (AUPRC 0.6078, Balanced Acc 0.7777, \\(\\tau_{\\text{val}}=0.4406\\)), while the 4 held-out CHB-MIT test cases yielded 0.5520 AUROC. Table II reports all 18 configurations (\\(m=14\\) Holm-corrected comparisons vs. Frozen across AUROC, Win. Spec., and FA/hr) across 14 patients.</p>
 
 </div>
 <div class="span-full">
+<div class="caption"><strong>TABLE II:</strong> Complete Siena Cohort Benchmark across 18 Configurations (\\(m=14\\) Holm-tested comparisons vs. Frozen &tau;=0.50; 14 Patients, 41 Recordings, 141.02 h, 126,905 Windows, 47 Seizures). All AUROCs report 95% patient-level bootstrap CIs.</div>
 <table style="font-size: 7.2pt;">
     <thead>
         <tr>
@@ -606,7 +607,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
             <td>44.97</td>
             <td><strong>97.87% (46/47)</strong></td>
             <td>39.14</td>
-            <td>6.98%</td>
+            <td>8.32%</td>
         </tr>
         <tr>
             <td style="text-align: left;">TENT [27] (<code>train</code>)</td>
@@ -679,7 +680,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
             <td>5.91%</td>
         </tr>
         <tr style="background-color: #f8fafc;">
-            <td style="text-align: left;"><strong>Quality+Entropy+Fisher (&lambda;=200)</strong></td>
+            <td style="text-align: left;"><strong>Quality+Entropy+L2-SP (&lambda;=200)</strong></td>
             <td>0.7355 [0.640, 0.821]</td>
             <td>0.1374</td>
             <td>0.5916</td>
@@ -689,7 +690,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
             <td>40.24%</td>
         </tr>
         <tr style="background-color: #eef2ff;">
-            <td style="text-align: left;"><strong>Full 5-Gate+Fisher (&lambda;=200)</strong></td>
+            <td style="text-align: left;"><strong>Full 5-Gate+L2-SP (&lambda;=200)</strong></td>
             <td><strong>0.7433</strong> [0.650, 0.827]</td>
             <td><strong>0.1469</strong></td>
             <td>0.6235</td>
@@ -710,11 +711,10 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
         </tr>
     </tbody>
 </table>
-<div class="caption"><strong>TABLE II:</strong> Complete Siena Cohort Benchmark across 18 Configurations (\\(m=14\\) Holm-tested comparisons vs. Frozen &tau;=0.50; 14 Patients, 41 Recordings, 141.02 h, 126,905 Windows, 47 Seizures). All AUROCs report 95% patient-level bootstrap CIs.</div>
 </div>
 <div class="columns">
 
-<p>Four findings emerge (Fig. 2): (1) In <code>eval()</code> mode, EATA preserved AUROC (0.7392, \\(p_{\\text{holm}}=1.00\\)), whereas unanchored SAR (0.4934, \\(p_{\\text{holm}}=0.0051\\)) and SHOT (0.5155, \\(p_{\\text{holm}}=0.0079\\)) collapsed; TENT lowered AUROC (\\(p=0.0085, p_{\\text{holm}}=0.068\\)). (2) <code>OnlineQuantile 5%</code> (label-free, zero weight updates) achieved <strong>82.98% sensitivity (39/47)</strong> at 6.04% TIA and 0.7404 AUROC&mdash;beating Full 5-Gate (48.94% at 5.81% TIA) by +34.0 pp&mdash;whereas <code>BiasOnly TTA</code> stayed at 44.97% TIA. (3) At &le;1 FA/hr (\\(\\tau=0.9950\\), 0.29 FA/hr), Frozen sensitivity drops to 4.26% (2/47); at 45.46% TIA, a Bernoulli chance hit over 15 windows exceeds 99% overlap probability. (4) Full 5-Gate+Fisher reaches 0.7433 AUROC (\\(p_{\\text{holm}}=0.392\\), non-significant) without curbing FA/hr (39.70). CHB-MIT 4 held-out test cases yielded 0.5520 AUROC.</p>
+<p>Four findings emerge (Fig. 2): (1) In <code>eval()</code> mode, EATA preserved AUROC (0.7392, \\(p_{\\text{holm}}=1.00\\)), whereas unanchored SAR (0.4934, \\(p_{\\text{holm}}=0.0051\\)) and SHOT (0.5155, \\(p_{\\text{holm}}=0.0079\\)) collapsed; TENT lowered AUROC (\\(p=0.0085, p_{\\text{holm}}=0.068\\)). (2) <code>OnlineQuantile 5%</code> (label-free, zero weight updates, 50-window warm-up) achieved <strong>82.98% sensitivity (39/47)</strong> at 6.04% TIA and 0.7404 AUROC&mdash;beating Full 5-Gate (48.94% at 5.81% TIA, \\(p_{\\text{holm}}=0.0017\\) for TIA/Spec) by +34.0 pp&mdash;though triggering 6.0&times; more discrete false alarms (28.95 vs. 4.85 FA/hr). Sweeping the quantile budget yields 76.60% (36/47) at 1.67% TIA / 9.65 FA/hr (1%), 78.72% (37/47) at 2.80% TIA / 15.61 FA/hr (2%), 82.98% at 6.04% TIA / 28.95 FA/hr (5%), and 87.23% (41/47) at 11.19% TIA / 45.01 FA/hr (10%). At &le;1 FA/hr (\\(\\tau=0.9950\\), 0.29 FA/hr), Frozen sensitivity drops to 4.26% (2/47); at 45.46% TIA, a Bernoulli chance hit over 15 windows exceeds 99% overlap probability. (3) Mechanism diagnostics explain why Full 5-Gate drops TIA while <code>BiasOnly TTA</code> (8.32% updates) stays at 44.97% TIA: across 19,213 windows on PN00, PN05, and PN06 (1,347 accepted = 7.01%), entropy-low (&lt;0.10) rejects 16,489 windows, quality rejects 2,257, prevalence-high (&gt;0.15) rejects 764, and entropy-high (&gt;0.45) rejects 585 (0 divergence/drift rejections), while BN rescaling shifts mean logits by &minus;2.73 (PN00), &minus;2.86 (PN05), and &minus;1.63 (PN06). (4) Full 5-Gate+L2-SP reaches 0.7433 AUROC (\\(p_{\\text{holm}}=0.392\\), non-significant) without curbing FA/hr (39.70).</p>
 
 <div class="span-full figure-container">
     <img src="figures/fig_froc_tia_audit.png" alt="Sensitivity vs TIA and Harm Control">
@@ -724,6 +724,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
 <h3>B. Calibrated Gate-Wise Ablation &amp; Prequential Harm</h3>
 <p class="no-indent">To isolate each component's contribution, Table III evaluates configurations A0&ndash;A7 on a 6-patient Siena subset (PN00, PN05, PN06, PN09, PN12, PN16; 22 seizures, 45.21 hours):</p>
 
+<div class="caption"><strong>TABLE III:</strong> Calibrated Gate-Wise Ablation Study (6 Siena Patients, 22 Seizures, 45.21 Hours).</div>
 <table>
     <thead>
         <tr>
@@ -792,7 +793,7 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
             <td>8.25%</td>
         </tr>
         <tr style="font-weight: bold; background-color: #f1f5f9;">
-            <td style="text-align: left;">A7: Full Proposed w/ Rollback</td>
+            <td style="text-align: left;">A7: Full Audited w/ Rollback</td>
             <td>0.6947</td>
             <td>0.1078</td>
             <td><strong>0.9328</strong></td>
@@ -802,26 +803,15 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
         </tr>
     </tbody>
 </table>
-<div class="caption"><strong>TABLE III:</strong> Calibrated Gate-Wise Ablation Study (6 Siena Patients, 22 Seizures, 45.21 Hours).</div>
 
 <p>Table III isolates the sensitivity trade-off: Quality gating alone (A2) fails (0.5542 AUROC, 50% sensitivity). Adding the Shannon entropy margin (A3) restores AUROC to 0.7049, retains <strong>81.82% sensitivity (18/22)</strong>, and cuts false alarms to <strong>3.68 FA/hr</strong>. Expanding the offline counterfactual audit to <strong>all 14 Siena patients</strong> (31,714 sampled candidates, every 4th window, \\(H=5\\) = 20 s) defined a candidate update \\(\\theta_t^*\\) as harmful iff \\(\\Delta \\mathcal{L} = \\frac{1}{H}\\sum_{k=1}^H [\\ell(\\theta_t^*; X_{t+k}, y_{t+k}) - \\ell(\\theta_t; X_{t+k}, y_{t+k})] &gt; 0\\) (ties treated as non-harmful), where \\(\\ell\\) is binary cross-entropy using offline window seizure labels \\(y_{t+k} \\in \\{0, 1\\}\\) (\\(\\ge 50\\%\\) seizure overlap). Across 31,714 candidates (2,604 harmful, 8.21% base rate; 29,110 non-harmful, 91.79% base rate), the 5-gate cascade achieved <strong>97.35% harmful-rejected</strong> (2,535/2,604; 69 harmful-accepted) and <strong>93.48% non-harmful-rejected</strong> (27,213/29,110; 1,897 non-harmful-accepted), rejecting <strong>93.80%</strong> overall. A matched Bernoulli random gate accepting with \\(p_{\\text{acc}}=6.20\\%\\) blocks 93.80% uniformly. Paired 95% CIs (5,000 patient-level bootstrap resamples, \\(N=14\\)) show macro harmful-rejected (91.06% [83.91%, 96.45%]) differs by +0.52 pp [&minus;8.41, +8.17] from non-harmful-rejected (90.54%) and &minus;0.47 pp [&minus;8.94, +6.53] from the matched random gate (91.53%); thus, <strong>we found no clear patient-level evidence of selectivity</strong>.</p>
 
-<div class="figure-container">
-    <img src="figures/fig10_ablation_and_tradeoff_pareto.png" alt="Safety-Sensitivity Pareto Trade-off">
-    <div class="caption"><strong>Fig. 3.</strong> Clinical Safety-vs-Sensitivity Pareto Trade-off (left) and 9-method original checkpoint ablation comparison across all 14 Siena patients (right).</div>
-</div>
-
-<div class="figure-container">
-    <img src="figures/fig7_temporal_adaptation_and_postproc.png" alt="Continuous Streaming and Alarm Persistence">
-    <div class="caption"><strong>Fig. 4.</strong> Patient-wise reset vs. continuous cross-patient streaming (left) and label-free 8 s alarm persistence false-alarm reduction (right).</div>
-</div>
-
-<h2>VII. Discussion, Limitations &amp; Edge Viability</h2>
+<h2>VII. Discussion, Limitations &amp; Real-Time Feasibility</h2>
 <h3>A. Safety Gating vs. Clinical Deployment Readiness</h3>
-<p>Evaluating 18 configurations across all 14 Siena patients shows that our framework functions as a <strong>false-alarm and update-rate controller</strong>, not an accuracy-improving seizure detector. Full 5-Gate reduces TIA 7.8&times; (45.46% to 5.81%) and FA/hr 8.1&times; (39.19 to 4.85 FA/hr), yet its 48.94% sensitivity (23/47) is clinically insufficient and is outperformed at ~6% TIA by label-free <code>OnlineQuantile 5%</code> (82.98% sensitivity) and post-hoc Frozen (\\(\\tau=0.9901\\), 72.34%).</p>
+<p>Evaluating 18 configurations across all 14 Siena patients shows that our framework functions as a <strong>false-alarm and update-rate controller</strong>, not an accuracy-improving seizure detector. Full 5-Gate reduces TIA 7.8&times; (45.46% to 5.81%) and FA/hr 8.1&times; (39.19 to 4.85 FA/hr), yet its 48.94% sensitivity (23/47) is clinically insufficient and is outperformed at ~6% TIA by label-free <code>OnlineQuantile 5%</code> (82.98% sensitivity, albeit at 28.95 FA/hr) and post-hoc Frozen (\\(\\tau=0.9901\\), 72.34%).</p>
 
-<h3>B. Edge Viability &amp; Study Limitations</h3>
-<p>On an NVIDIA GTX 1650 (4 GB VRAM), peak memory stays at 20.6 MB and online gated adaptation runs at 34.8&ndash;45.7 windows/s (&gt;130&times; real-time at 4.0 s stride). Key limitations are: (1) gate thresholds and ablation subsets were iterated while viewing Siena results (exploratory rather than a locked external holdout such as TUSZ); (2) a single source training seed was evaluated; and (3) per-window IQR normalization removes absolute amplitude cues. Code and CSVs: <code>https://github.com/Vashisht-Singh/eeg-reliability-gated-tta</code>; public de-identified PhysioNet data [6], [7] require no IRB.</p>
+<h3>B. Real-Time Feasibility &amp; Study Limitations</h3>
+<p>On an NVIDIA GTX 1650 (4 GB VRAM), peak memory stays at 20.6 MB and online gated adaptation runs at 34.8&ndash;45.7 windows/s (&gt;130&times; real-time at 4.0 s stride). Key limitations are: (1) on the 4 held-out CHB-MIT test cases (<code>chb12</code>, <code>chb13</code>, <code>chb17</code>, <code>chb24</code>), the calibrated source model achieved 0.5520 AUROC despite 0.8508 validation AUROC&mdash;reflecting small-N test variance, referential/CS2 montage anomalies in <code>chb12</code>, and potential overfitting to the 3-case validation split&mdash;whereas cross-site transfer to all 14 Siena patients still reached 0.7404 AUROC and 97.87% sensitivity; (2) gate thresholds and ablation subsets were iterated while viewing Siena results (exploratory rather than a locked external holdout such as TUSZ); (3) a single source training seed was evaluated; and (4) per-window IQR normalization removes absolute amplitude cues. Code and CSVs: <code>https://github.com/Vashisht-Singh/eeg-reliability-gated-tta</code>; public de-identified PhysioNet data [6], [7] require no IRB.</p>
 
 <h2>VIII. Conclusion</h2>
 <p>Auditing reliability-gated TTA across 14 Siena patients reveals two evaluation pitfalls: merged FA/hr masks 34.7% interictal alarm time in collapsed baselines, and 97.35% pooled harm rejection reflects 93.48% non-harmful rejection with no clear patient-level selectivity over a matched random gate (&minus;0.47 pp [&minus;8.94, +6.53]). Simple label-free quantile thresholding (<code>OnlineQuantile 5%</code>, 82.98% sensitivity at 6.04% TIA) outperforms Full 5-Gate (48.94% at 5.81% TIA), underscoring the need for TIA, random-gate controls, and locked external validation in clinical EEG TTA.</p>
@@ -872,6 +862,8 @@ HTML_EXPANDED_TEMPLATE = """<!DOCTYPE html>
     <li>Y. Zhang, H. Liu, S. Choi, J. Yoon, and S. Hong, "Not every correction helps: Gain-guided continual test-time adaptation," <em>arXiv preprint arXiv:2609.36655</em>, 2026.</li>
     <li>L. Wang, J. Li, X. Sun, X. Hu, Z. Gu, J. Liu, S. Nelakuditi, and Y. Tong, "Should this case be adapted? Prediction fragmentation controls test-time adaptation," <em>arXiv preprint arXiv:2609.20700</em>, 2026.</li>
     <li>M. Saerens, P. Latinne, and C. Decaestecker, "Adjusting the outputs of a classifier to new a priori probabilities: A simple procedure," <em>Neural Comput.</em>, vol. 14, no. 1, pp. 21&ndash;41, 2002.</li>
+    <li>World Health Organization (WHO), "Epilepsy: Fact sheet," Feb. 2024.</li>
+    <li>J. J. Halford et al., "Inter-rater agreement on identification of electrographic seizures and periodic discharges in ICU EEG recordings," <em>Clinical Neurophysiology</em>, vol. 126, no. 9, pp. 1661&ndash;1669, 2015.</li>
 </ol>
 </div>
 

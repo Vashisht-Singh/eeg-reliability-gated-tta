@@ -114,7 +114,7 @@ def run_statistical_analysis(df_cal: pd.DataFrame):
 def generate_all_10_figures(df_cal, df_sum_cal, df_sum_orig, harm_data, sec_data, src_cal_report):
     patients = ["PN00", "PN01", "PN03", "PN05", "PN06", "PN07", "PN09", "PN10", "PN11", "PN12", "PN13", "PN14", "PN16", "PN17"]
     methods = ["E0_Frozen", "E1_TENT", "E2_EATA", "E3_SAR", "E8_ProposedFull"]
-    labels_short = ["Frozen", "TENT", "EATA", "SAR", "Proposed (E8)"]
+    labels_short = ["Frozen", "TENT", "EATA", "SAR", "Full 5-Gate"]
     colors = ["#4c72b0", "#dd8452", "#55a868", "#c44e52", "#8172b3"]
 
     plt.rcParams.update({'font.size': 10, 'axes.titlesize': 11, 'axes.titleweight': 'bold'})
